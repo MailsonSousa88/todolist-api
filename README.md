@@ -29,6 +29,19 @@ Instale as dependências definidas no projeto:
 uv sync
 ```
 
+Crie o arquivo `.env` a partir do exemplo e troque a senha:
+
+```powershell
+Copy-Item .env.example .env
+```
+
+| Variável | Para que serve |
+| --- | --- |
+| `DATABASE_URL` | Endereço do banco usado pela API |
+| `POSTGRES_USER`, `POSTGRES_PASSWORD`, `POSTGRES_DB` | Criação do banco no Docker |
+
+Os valores vão sem aspas. O `.env` não é versionado.
+
 Inicie o servidor de desenvolvimento:
 
 ```powershell
