@@ -45,6 +45,18 @@ Copy-Item .env.example .env
 
 Os valores vão sem aspas. O `.env` não é versionado.
 
+### Tudo com Docker
+
+Sobe o banco e a API, já com as migrações aplicadas:
+
+```powershell
+docker compose up -d --build
+```
+
+Para parar, use `docker compose down`; os dados ficam no volume. **Não use `-v`**, que apaga o banco.
+
+### API na máquina e banco no Docker
+
 Suba o banco (exige Docker) e crie as tabelas:
 
 ```powershell
