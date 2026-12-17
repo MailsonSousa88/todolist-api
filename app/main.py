@@ -1,11 +1,12 @@
 from fastapi import FastAPI
 
 from app.config.erros import registrar_tratadores
-from app.routers import tarefas, usuarios
+from app.routers import auth, tarefas, usuarios
 
 app = FastAPI()
 app.include_router(tarefas.router)
 app.include_router(usuarios.router)
+app.include_router(auth.router)
 registrar_tratadores(app)
 
 

@@ -7,6 +7,7 @@ from app.config.settings import Settings
 @pytest.fixture
 def ambiente_limpo(monkeypatch):
     monkeypatch.delenv('DATABASE_URL', raising=False)
+    monkeypatch.setenv('SECRET_KEY', 'x' * 32)
     return monkeypatch
 
 

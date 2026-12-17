@@ -7,7 +7,11 @@ from sqlalchemy.orm import Session
 from app.models import Usuario
 from app.schemas.usuario import PaginacaoUsuarios, UsuarioSchema
 from app.security import get_password_hash
-from app.services.exceptions import EmailJaCadastrado, UsuarioNaoEncontrado
+from app.services.exceptions import (
+    EmailJaCadastrado,
+    SemPermissao,
+    UsuarioNaoEncontrado,
+)
 
 
 def buscar(session: Session, id: UUID) -> Usuario:
@@ -53,17 +57,32 @@ def listar(session: Session, paginacao: PaginacaoUsuarios) -> list[Usuario]:
     return list(session.scalars(consulta))
 
 
-def atualizar(session: Session, id: UUID, dados: UsuarioSchema) -> Usuario:
+# Regra de negócio: cada um só altera a própria conta.
+def _exigir_dono(usuario_atual: Usuario, id: UUID) -> None:
+    if usuario_atual.id != id:
+        raise SemPermissao
+
+
+def atualizar(
+    session: Session,
+    usuario_atual: Usuario,
+    id: UUID,
+    dados: UsuarioSchema,
+) -> Usuario:
+    _exigir_dono(usuario_atual, id)
     usuario = buscar(session, id)
     outro = buscar_por_email(session, dados.email)
     if outro and outro.id != usuario.id:
         raise EmailJaCadastrado
     usuario.email = dados.email
     usuario.senha_hash = get_password_hash(dados.senha.get_secret_value())
+    # Os tokens emitidos com as credenciais antigas deixam de valer.
+    usuario.token_version += 1
     _salvar(session)
     return usuario
 
 
-def remover(session: Session, id: UUID) -> None:
+def remover(session: Session, usuario_atual: Usuario, id: UUID) -> None:
+    _exigir_dono(usuario_atual, id)
     session.delete(buscar(session, id))
     session.commit()

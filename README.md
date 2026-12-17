@@ -39,6 +39,9 @@ Copy-Item .env.example .env
 | --- | --- |
 | `DATABASE_URL` | Endereço do banco usado pela API |
 | `POSTGRES_USER`, `POSTGRES_PASSWORD`, `POSTGRES_DB` | Criação do banco no Docker |
+| `SECRET_KEY` | Assina os tokens; no mínimo 32 caracteres aleatórios |
+| `ALGORITHM` | Algoritmo da assinatura (`HS256`) |
+| `ACCESS_TOKEN_EXPIRE_MINUTES` | Validade do token, de 1 a 60 minutos |
 
 Os valores vão sem aspas. O `.env` não é versionado.
 

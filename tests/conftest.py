@@ -7,6 +7,7 @@ from sqlalchemy import create_engine, event
 from sqlalchemy.orm import Session
 from sqlalchemy.pool import StaticPool
 
+from app.config.settings import get_settings
 from app.database.session import get_db
 from app.main import app
 from app.models import Base, Tarefa
@@ -34,6 +35,18 @@ def relogio():
     yield
     event.remove(Tarefa, 'before_insert', ao_inserir)
     event.remove(Tarefa, 'before_update', ao_atualizar)
+
+
+# Configuração própria dos testes: eles não dependem do .env de ninguém.
+@pytest.fixture(autouse=True)
+def ambiente(monkeypatch):
+    monkeypatch.setenv('DATABASE_URL', 'sqlite://')
+    monkeypatch.setenv('SECRET_KEY', 'chave-usada-somente-nos-testes-123456')
+    monkeypatch.setenv('ALGORITHM', 'HS256')
+    monkeypatch.setenv('ACCESS_TOKEN_EXPIRE_MINUTES', '30')
+    get_settings.cache_clear()
+    yield
+    get_settings.cache_clear()
 
 
 # A API dos testes usa o banco em memória no lugar do PostgreSQL.
@@ -192,3 +205,26 @@ def dados_usuario():
 @pytest.fixture
 def usuario(client, dados_usuario):
     return client.post('/usuarios/', json=dados_usuario).json()
+
+
+@pytest.fixture
+def outra_conta(client):
+    dados = {'email': 'bia@exemplo.com', 'senha': 'senha-da-bia'}
+    return client.post('/usuarios/', json=dados).json()
+
+
+@pytest.fixture
+def token(client, usuario, dados_usuario):
+    response = client.post(
+        '/auth/token',
+        data={
+            'username': dados_usuario['email'],
+            'password': dados_usuario['senha'],
+        },
+    )
+    return response.json()['access_token']
+
+
+@pytest.fixture
+def cabecalho(token):
+    return {'Authorization': f'Bearer {token}'}

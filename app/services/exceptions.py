@@ -16,3 +16,11 @@ class UsuarioNaoEncontrado(Exception):
 
 class EmailJaCadastrado(Exception):
     pass
+
+
+class CredenciaisInvalidas(Exception):
+    pass
+
+
+class SemPermissao(Exception):
+    pass
