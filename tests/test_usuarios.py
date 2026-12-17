@@ -55,12 +55,12 @@ def test_atualizacao_refaz_o_hash(client, usuario, session, cabecalho):
 
 
 def test_atualizacao_com_email_de_outra_conta(
-    client, usuario, outra_conta, cabecalho
+    client, usuario, outro_usuario, cabecalho
 ):
 
     response = client.put(
         f'/usuarios/{usuario["id"]}',
-        json={'email': outra_conta['email'], 'senha': 'senha-nova-123'},
+        json={'email': outro_usuario.email, 'senha': 'senha-nova-123'},
         headers=cabecalho,
     )
 
@@ -76,12 +76,12 @@ def test_remocao(client, usuario, cabecalho, session):
 
 @pytest.mark.parametrize('metodo', ['put', 'delete'])
 def test_nao_altera_conta_de_outro(
-    client, outra_conta, cabecalho, dados_usuario, metodo
+    client, outro_usuario, cabecalho, dados_usuario, metodo
 ):
     corpo = {'json': dados_usuario} if metodo == 'put' else {}
 
     response = client.request(
-        metodo, f'/usuarios/{outra_conta["id"]}', headers=cabecalho, **corpo
+        metodo, f'/usuarios/{outro_usuario.id}', headers=cabecalho, **corpo
     )
 
     assert response.status_code == HTTPStatus.FORBIDDEN

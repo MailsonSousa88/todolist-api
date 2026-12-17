@@ -24,3 +24,7 @@ class CredenciaisInvalidas(Exception):
 
 class SemPermissao(Exception):
     pass
+
+
+class SessaoExpirada(Exception):
+    pass

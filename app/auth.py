@@ -11,10 +11,12 @@ from fastapi.security import OAuth2PasswordBearer
 from app.config.settings import get_settings
 from app.database.session import SessionDep
 from app.models import Usuario
-from app.services import usuario_service
+from app.services import auth_service, usuario_service
 from app.services.exceptions import UsuarioNaoEncontrado
 
-oauth2_scheme = OAuth2PasswordBearer(tokenUrl='auth/token')
+oauth2_scheme = OAuth2PasswordBearer(
+    tokenUrl='auth/token', refreshUrl='auth/refresh_token'
+)
 
 
 def create_access_token(usuario: Usuario, auth_time: int | None = None) -> str:
@@ -23,12 +25,14 @@ def create_access_token(usuario: Usuario, auth_time: int | None = None) -> str:
     validade = timedelta(minutes=settings.ACCESS_TOKEN_EXPIRE_MINUTES)
     # O token é assinado, mas não é cifrado: só leva o identificador, nunca
     # e-mail ou outro dado pessoal.
+    auth_time = auth_time or int(agora.timestamp())
     dados = {
         'sub': str(usuario.id),
         'iat': agora,
-        'exp': agora + validade,
+        # Uma renovação nunca passa do fim da sessão.
+        'exp': min(agora + validade, auth_service.fim_da_sessao(auth_time)),
         # Momento do login com senha.
-        'auth_time': auth_time or int(agora.timestamp()),
+        'auth_time': auth_time,
         # Versão das credenciais: trocá-las invalida os tokens antigos.
         'ver': usuario.token_version,
     }
@@ -72,3 +76,14 @@ def get_current_user(
 
 
 CurrentUser = Annotated[Usuario, Depends(get_current_user)]
+
+
+# Momento do login, repassado ao token renovado. Depende de get_current_user
+# para só ler o token depois de validado.
+def get_auth_time(
+    _usuario: CurrentUser, token: Annotated[str, Depends(oauth2_scheme)]
+) -> int:
+    return _decodificar(token)['auth_time']
+
+
+AuthTime = Annotated[int, Depends(get_auth_time)]

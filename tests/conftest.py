@@ -2,6 +2,7 @@ from datetime import UTC, datetime, timedelta
 from itertools import count
 from uuid import UUID
 
+import factory
 import pytest
 from fastapi.testclient import TestClient
 from sqlalchemy import create_engine, event
@@ -11,7 +12,17 @@ from sqlalchemy.pool import StaticPool
 from app.config.settings import get_settings
 from app.database.session import get_db
 from app.main import app
-from app.models import Base, Tarefa
+from app.models import Base, Tarefa, Usuario
+from app.security import get_password_hash
+
+
+# Gera usuários com e-mails diferentes a cada chamada.
+class UsuarioFactory(factory.Factory):
+    class Meta:
+        model = Usuario
+
+    email = factory.Sequence(lambda n: f'usuario{n}@exemplo.com')
+    senha_hash = 'sem-login'
 
 
 # Datas previsíveis e sempre crescentes: o relógio do SQLite só tem precisão
@@ -211,9 +222,13 @@ def usuario(client, dados_usuario):
 
 
 @pytest.fixture
-def outra_conta(client):
-    dados = {'email': 'bia@exemplo.com', 'senha': 'senha-da-bia'}
-    return client.post('/usuarios/', json=dados).json()
+def outro_usuario(session):
+    usuario = UsuarioFactory(
+        senha_hash=get_password_hash('senha-do-outro-usuario')
+    )
+    session.add(usuario)
+    session.commit()
+    return usuario
 
 
 @pytest.fixture
@@ -240,9 +255,12 @@ def autenticado(client, cabecalho):
 
 
 @pytest.fixture
-def cabecalho_outro(client, outra_conta):
+def cabecalho_outro(client, outro_usuario):
     response = client.post(
         '/auth/token',
-        data={'username': outra_conta['email'], 'password': 'senha-da-bia'},
+        data={
+            'username': outro_usuario.email,
+            'password': 'senha-do-outro-usuario',
+        },
     )
     return {'Authorization': f'Bearer {response.json()["access_token"]}'}

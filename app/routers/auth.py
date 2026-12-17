@@ -3,6 +3,7 @@ from typing import Annotated
 from fastapi import APIRouter, Depends, Response
 from fastapi.security import OAuth2PasswordRequestForm
 
+from app.auth import AuthTime, CurrentUser
 from app.controllers import auth_controller
 from app.database.session import SessionDep
 from app.schemas.auth import Token
@@ -29,3 +30,19 @@ def criar_token(
     return auth_controller.login(
         session, formulario.username, formulario.password
     )
+
+
+# Troca um token ainda válido por um novo, sem pedir a senha. Exige token.
+# Erros: 401 se o token for inválido ou vencido, se o usuário tiver sido
+# removido ou se já passaram 8 horas desde o login.
+@router.post(
+    '/refresh_token',
+    response_model=Token,
+    summary='Renovar token',
+    description='Emite um novo token a partir de um ainda válido.',
+)
+def renovar_token(
+    usuario: CurrentUser, auth_time: AuthTime, response: Response
+):
+    response.headers['Cache-Control'] = 'no-store'
+    return auth_controller.renovar(usuario, auth_time)
