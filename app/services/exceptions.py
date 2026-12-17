@@ -8,3 +8,11 @@ class TarefaNaoEncontrada(Exception):
 
 class PeriodoInvalido(Exception):
     pass
+
+
+class UsuarioNaoEncontrado(Exception):
+    pass
+
+
+class EmailJaCadastrado(Exception):
+    pass
