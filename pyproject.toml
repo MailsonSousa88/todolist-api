@@ -38,8 +38,7 @@ quote-style = 'single'
 pythonpath = ['.']
 
 [tool.coverage.run]
-source = ['.']
-omit = ['tests/*', '.venv/*']
+source = ['app']
 
 [tool.coverage.report]
 fail_under = 80
@@ -49,7 +48,7 @@ show_missing = true
 lint = 'ruff check && ruff format --check'
 pre_format = 'ruff check --fix'
 format = 'ruff format'
-run = 'fastapi dev src/main.py'
+run = 'fastapi dev app/main.py'
 pre_test = 'task lint'
 test = 'pytest -s --cov'
 post_test = 'coverage html'
