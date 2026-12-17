@@ -1,12 +1,15 @@
 # Recebe a chamada da rota, aciona o caso de uso e traduz os erros de negócio
 # para respostas HTTP.
-from datetime import date
 from http import HTTPStatus
 from uuid import UUID
 
 from fastapi import HTTPException
 
-from app.schemas.tarefa import TarefaSchema, TarefaSchemaAtualizado
+from app.schemas.tarefa import (
+    FiltroTarefa,
+    TarefaSchema,
+    TarefaSchemaAtualizado,
+)
 from app.services import tarefa_service
 from app.services.exceptions import PeriodoInvalido, TarefaNaoEncontrada
 
@@ -26,29 +29,9 @@ def buscar(id: UUID):
         raise _nao_encontrada('A tarefa não foi encontrada...')
 
 
-def listar(  # noqa: PLR0913, PLR0917 (vira FiltroTarefa na #24)
-    concluida: bool | None,
-    tag: str | None,
-    titulo: str | None,
-    data_inicio: date | None,
-    data_fim: date | None,
-    ordenar_por: str,
-    ordem: str,
-    pagina: int | None,
-    limite: int | None,
-):
+def listar(filtro: FiltroTarefa):
     try:
-        return tarefa_service.listar(
-            concluida,
-            tag,
-            titulo,
-            data_inicio,
-            data_fim,
-            ordenar_por,
-            ordem,
-            pagina,
-            limite,
-        )
+        return tarefa_service.listar(filtro)
     except PeriodoInvalido:
         raise HTTPException(
             status_code=HTTPStatus.BAD_REQUEST,

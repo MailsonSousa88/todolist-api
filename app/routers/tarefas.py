@@ -1,13 +1,13 @@
 # View da aplicação: define caminhos, parâmetros, status e documentação.
-from datetime import date
 from http import HTTPStatus
-from typing import Annotated, Literal
+from typing import Annotated
 from uuid import UUID
 
 from fastapi import APIRouter, Query
 
 from app.controllers import tarefa_controller
 from app.schemas.tarefa import (
+    FiltroTarefa,
     TarefaSchema,
     TarefaSchemaAtualizado,
     TarefaSchemaPaginada,
@@ -17,9 +17,10 @@ from app.schemas.tarefa import (
 router = APIRouter(prefix='/tarefas', tags=['tarefas'])
 
 
-# Lista as tarefas. Recebe filtros opcionais (concluida, tag, titulo,
-# data_inicio, data_fim), ordenação (ordenar_por, ordem) e paginação (pagina,
-# limite). Erros: 400 se o período for invertido; 422 se um valor for inválido.
+# Lista as tarefas. Aceita na query os filtros concluida, tag, titulo,
+# data_inicio e data_fim, a ordenação (ordenar_por, ordem) e a paginação
+# opcional (pagina, limite até 100). Erros: 400 se o período for invertido;
+# 422 para valor inválido ou parâmetro desconhecido.
 @router.get(
     '/',
     response_model=list[TarefaSchemaPublico] | TarefaSchemaPaginada,
@@ -30,73 +31,8 @@ router = APIRouter(prefix='/tarefas', tags=['tarefas'])
         'criação, além de ordenação e paginação opcional.'
     ),
 )
-def listar_tarefas(  # noqa: PLR0913, PLR0917 (vira FiltroTarefa na #24)
-    concluida: Annotated[
-        bool | None,
-        Query(
-            title='Filtro de Situação',
-            description='Filtra todas tarefas por situação',
-        ),
-    ] = None,
-    tag: Annotated[
-        str | None,
-        Query(
-            title='Filtro de Tags',
-            description='Filtra todas as tarefas pela tag',
-        ),
-    ] = None,
-    titulo: Annotated[
-        str | None,
-        Query(
-            title='Filtro de Titulos',
-            description='Filtra todas tarefas através do titulo.',
-        ),
-    ] = None,
-    data_inicio: Annotated[
-        date | None,
-        Query(
-            description=(
-                'Data inicial de criação, inclusive, no formato YYYY-MM-DD'
-            )
-        ),
-    ] = None,
-    data_fim: Annotated[
-        date | None,
-        Query(
-            description=(
-                'Data final de criação, inclusive, no formato YYYY-MM-DD'
-            )
-        ),
-    ] = None,
-    ordenar_por: Annotated[
-        Literal['id', 'titulo', 'data_criacao', 'data_atualizacao'],
-        Query(description='Campo usado para ordenar as tarefas'),
-    ] = 'id',
-    ordem: Annotated[
-        Literal['asc', 'desc'],
-        Query(description='Direção da ordenação: crescente ou decrescente'),
-    ] = 'asc',
-    pagina: Annotated[
-        int | None, Query(ge=1, description='Define o número da página')
-    ] = None,
-    limite: Annotated[
-        int | None,
-        Query(
-            ge=1, description='Define o limite de tarefas que serão exibidas'
-        ),
-    ] = None,
-):
-    return tarefa_controller.listar(
-        concluida,
-        tag,
-        titulo,
-        data_inicio,
-        data_fim,
-        ordenar_por,
-        ordem,
-        pagina,
-        limite,
-    )
+def listar_tarefas(filtro: Annotated[FiltroTarefa, Query()]):
+    return tarefa_controller.listar(filtro)
 
 
 # Consulta uma tarefa. Recebe o UUID no caminho.
