@@ -4,7 +4,7 @@ from http import HTTPStatus
 # T44 - Rejeitar a criação de uma tarefa sem título.
 def test_criar_tarefa_sem_titulo(client):
     response = client.post(
-        '/tarefas',
+        '/tarefas/',
         json={
             'descricao': 'Tarefa sem o campo obrigatório',
             'tags': ['python'],
@@ -62,8 +62,8 @@ def test_atualizar_com_tipo_invalido_em_concluida(
 
 # T49 - Rejeitar parâmetros de ordenação inválidos.
 def test_parametros_de_ordenacao_invalidos(client):
-    campo_invalido = client.get('/tarefas?ordenar_por=campo_invalido')
-    ordem_invalida = client.get('/tarefas?ordem=lado_invalido')
+    campo_invalido = client.get('/tarefas/?ordenar_por=campo_invalido')
+    ordem_invalida = client.get('/tarefas/?ordem=lado_invalido')
 
     assert campo_invalido.status_code == HTTPStatus.UNPROCESSABLE_ENTITY
     assert ordem_invalida.status_code == HTTPStatus.UNPROCESSABLE_ENTITY

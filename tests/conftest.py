@@ -53,7 +53,7 @@ def dados_tarefa_tags():
 
 @pytest.fixture
 def tarefa_criada(client, dados_tarefa):
-    response = client.post('/tarefas', json=dados_tarefa)
+    response = client.post('/tarefas/', json=dados_tarefa)
 
     return response
 
@@ -94,7 +94,7 @@ def tarefas_criadas(client, dados_varias_tarefas):
     tarefas = []
 
     for dados in dados_varias_tarefas:
-        response = client.post('/tarefas', json=dados)
+        response = client.post('/tarefas/', json=dados)
         tarefas.append(response.json())
 
     return tarefas

@@ -63,7 +63,7 @@ def test_tarefa_com_datas_presente(tarefa_criada):
 # T06 - Verificar se é possível criar uma tarefa com várias tags.
 def test_tarefa_com_varias_tags(client, dados_tarefa_tags):
     response = client.post(
-        '/tarefas',
+        '/tarefas/',
         json=dados_tarefa_tags,
     )
 
@@ -77,7 +77,7 @@ def test_tarefa_com_varias_tags(client, dados_tarefa_tags):
 # HTTP de erro apropriado.
 def test_tarefa_sem_campo_titulo(client):
     response = client.post(
-        '/tarefas',
+        '/tarefas/',
         json={
             'descricao': (
                 'Revisar e praticar os ensinamentos sobre programação para '

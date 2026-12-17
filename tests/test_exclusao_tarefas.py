@@ -25,7 +25,7 @@ def test_tarefa_excluida_nao_aparece_na_listagem(client, tarefa_criada):
     tarefa = tarefa_criada.json()
 
     client.delete(f'/tarefas/{tarefa["id"]}')
-    response = client.get('/tarefas')
+    response = client.get('/tarefas/')
 
     assert response.json() == []
 
