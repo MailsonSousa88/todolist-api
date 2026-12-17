@@ -4,7 +4,7 @@ from http import HTTPStatus
 from uuid import UUID
 
 from fastapi import HTTPException
-from sqlalchemy.orm import Session
+from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.models import Usuario
 from app.schemas.tarefa import (
@@ -25,20 +25,22 @@ def _publica(tarefa) -> TarefaSchemaPublico:
     return TarefaSchemaPublico.model_validate(tarefa)
 
 
-def criar(session: Session, usuario: Usuario, dados: TarefaSchema):
-    return _publica(tarefa_service.criar(session, usuario, dados))
+async def criar(session: AsyncSession, usuario: Usuario, dados: TarefaSchema):
+    return _publica(await tarefa_service.criar(session, usuario, dados))
 
 
-def buscar(session: Session, usuario: Usuario, id: UUID):
+async def buscar(session: AsyncSession, usuario: Usuario, id: UUID):
     try:
-        return _publica(tarefa_service.buscar(session, usuario, id))
+        return _publica(await tarefa_service.buscar(session, usuario, id))
     except TarefaNaoEncontrada:
         raise _nao_encontrada('A tarefa não foi encontrada...')
 
 
-def listar(session: Session, usuario: Usuario, filtro: FiltroTarefa):
+async def listar(
+    session: AsyncSession, usuario: Usuario, filtro: FiltroTarefa
+):
     try:
-        resultado = tarefa_service.listar(session, usuario, filtro)
+        resultado = await tarefa_service.listar(session, usuario, filtro)
     except PeriodoInvalido:
         raise HTTPException(
             status_code=HTTPStatus.BAD_REQUEST,
@@ -51,17 +53,22 @@ def listar(session: Session, usuario: Usuario, filtro: FiltroTarefa):
     return {**resultado, 'tarefas': tarefas}
 
 
-def atualizar(
-    session: Session, usuario: Usuario, id: UUID, dados: TarefaSchemaAtualizado
+async def atualizar(
+    session: AsyncSession,
+    usuario: Usuario,
+    id: UUID,
+    dados: TarefaSchemaAtualizado,
 ):
     try:
-        return _publica(tarefa_service.atualizar(session, usuario, id, dados))
+        return _publica(
+            await tarefa_service.atualizar(session, usuario, id, dados)
+        )
     except TarefaNaoEncontrada:
         raise _nao_encontrada()
 
 
-def excluir(session: Session, usuario: Usuario, id: UUID) -> None:
+async def excluir(session: AsyncSession, usuario: Usuario, id: UUID) -> None:
     try:
-        tarefa_service.excluir(session, usuario, id)
+        await tarefa_service.excluir(session, usuario, id)
     except TarefaNaoEncontrada:
         raise _nao_encontrada()

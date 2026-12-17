@@ -3,7 +3,7 @@ from http import HTTPStatus
 from uuid import UUID
 
 from fastapi import HTTPException
-from sqlalchemy.orm import Session
+from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.models import Usuario
 from app.schemas.usuario import (
@@ -41,28 +41,32 @@ def _erros_http():
         )
 
 
-def criar(session: Session, dados: UsuarioSchema):
+async def criar(session: AsyncSession, dados: UsuarioSchema):
     with _erros_http():
-        usuario = usuario_service.criar(session, dados)
+        usuario = await usuario_service.criar(session, dados)
     return UsuarioPublico.model_validate(usuario)
 
 
-def listar(session: Session, paginacao: PaginacaoUsuarios):
-    usuarios = usuario_service.listar(session, paginacao)
+async def listar(session: AsyncSession, paginacao: PaginacaoUsuarios):
+    usuarios = await usuario_service.listar(session, paginacao)
     return [UsuarioPublico.model_validate(u) for u in usuarios]
 
 
-def atualizar(
-    session: Session,
+async def atualizar(
+    session: AsyncSession,
     usuario_atual: Usuario,
     id: UUID,
     dados: UsuarioSchema,
 ):
     with _erros_http():
-        usuario = usuario_service.atualizar(session, usuario_atual, id, dados)
+        usuario = await usuario_service.atualizar(
+            session, usuario_atual, id, dados
+        )
     return UsuarioPublico.model_validate(usuario)
 
 
-def remover(session: Session, usuario_atual: Usuario, id: UUID) -> None:
+async def remover(
+    session: AsyncSession, usuario_atual: Usuario, id: UUID
+) -> None:
     with _erros_http():
-        usuario_service.remover(session, usuario_atual, id)
+        await usuario_service.remover(session, usuario_atual, id)

@@ -20,14 +20,14 @@ router = APIRouter(prefix='/auth', tags=['auth'])
     summary='Obter token',
     description='Login com e-mail (no campo username) e senha.',
 )
-def criar_token(
+async def criar_token(
     session: SessionDep,
     formulario: Annotated[OAuth2PasswordRequestForm, Depends()],
     response: Response,
 ):
     # Impede que navegadores e proxies guardem o token em cache.
     response.headers['Cache-Control'] = 'no-store'
-    return auth_controller.login(
+    return await auth_controller.login(
         session, formulario.username, formulario.password
     )
 
@@ -41,8 +41,8 @@ def criar_token(
     summary='Renovar token',
     description='Emite um novo token a partir de um ainda válido.',
 )
-def renovar_token(
+async def renovar_token(
     usuario: CurrentUser, auth_time: AuthTime, response: Response
 ):
     response.headers['Cache-Control'] = 'no-store'
-    return auth_controller.renovar(usuario, auth_time)
+    return await auth_controller.renovar(usuario, auth_time)

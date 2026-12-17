@@ -5,8 +5,8 @@ from uuid import UUID
 import factory
 import pytest
 from fastapi.testclient import TestClient
-from sqlalchemy import create_engine, event
-from sqlalchemy.orm import Session
+from sqlalchemy import event
+from sqlalchemy.ext.asyncio import AsyncSession, create_async_engine
 from sqlalchemy.pool import StaticPool
 
 from app.config.settings import get_settings
@@ -64,8 +64,8 @@ def ambiente(monkeypatch):
 # A API dos testes usa o banco em memória no lugar do PostgreSQL.
 @pytest.fixture
 def client(engine):
-    def get_db_de_teste():
-        with Session(engine) as session:
+    async def get_db_de_teste():
+        async with AsyncSession(engine, expire_on_commit=False) as session:
             yield session
 
     app.dependency_overrides[get_db] = get_db_de_teste
@@ -176,38 +176,41 @@ def tarefas_para_filtros(client, tarefas_criadas):
 # Tarefas com datas fixas, para os testes não dependerem do dia da execução.
 # O dia final usa 23:59 para provar que o período é inclusivo.
 @pytest.fixture
-def tarefas_datadas(session, usuario):
+async def tarefas_datadas(session, usuario):
     for dia, hora in [(10, 0), (20, 23), (30, 12)]:
         tarefa = Tarefa(
             titulo=f'Tarefa do dia {dia}', usuario_id=UUID(usuario['id'])
         )
         tarefa.data_criacao = datetime(2025, 1, dia, hora, 59, tzinfo=UTC)
         session.add(tarefa)
-    session.commit()
+    await session.commit()
 
 
 # Banco em memória, novo e vazio a cada teste.
 @pytest.fixture
-def engine():
-    engine = create_engine(
-        'sqlite://',
+async def engine():
+    engine = create_async_engine(
+        'sqlite+aiosqlite://',
         connect_args={'check_same_thread': False},
         poolclass=StaticPool,
     )
 
     # O SQLite só respeita chaves estrangeiras se isto for ligado.
-    @event.listens_for(engine, 'connect')
+    @event.listens_for(engine.sync_engine, 'connect')
     def ligar_chaves_estrangeiras(conexao, _registro):
-        conexao.execute('PRAGMA foreign_keys=ON')
+        cursor = conexao.cursor()
+        cursor.execute('PRAGMA foreign_keys=ON')
+        cursor.close()
 
-    Base.metadata.create_all(engine)
+    async with engine.begin() as conexao:
+        await conexao.run_sync(Base.metadata.create_all)
     yield engine
-    engine.dispose()
+    await engine.dispose()
 
 
 @pytest.fixture
-def session(engine):
-    with Session(engine) as session:
+async def session(engine):
+    async with AsyncSession(engine, expire_on_commit=False) as session:
         yield session
 
 
@@ -222,12 +225,12 @@ def usuario(client, dados_usuario):
 
 
 @pytest.fixture
-def outro_usuario(session):
+async def outro_usuario(session):
     usuario = UsuarioFactory(
         senha_hash=get_password_hash('senha-do-outro-usuario')
     )
     session.add(usuario)
-    session.commit()
+    await session.commit()
     return usuario
 
 

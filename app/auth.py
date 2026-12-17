@@ -56,7 +56,7 @@ def _decodificar(token: str) -> dict:
 
 # Dependência das rotas protegidas. Qualquer problema responde o mesmo 401,
 # sem dizer o que estava errado.
-def get_current_user(
+async def get_current_user(
     session: SessionDep, token: Annotated[str, Depends(oauth2_scheme)]
 ) -> Usuario:
     nao_autorizado = HTTPException(
@@ -66,7 +66,7 @@ def get_current_user(
     )
     try:
         dados = _decodificar(token)
-        usuario = usuario_service.buscar(session, UUID(dados['sub']))
+        usuario = await usuario_service.buscar(session, UUID(dados['sub']))
     # InvalidTokenError inclui assinatura errada e token vencido.
     except (jwt.InvalidTokenError, ValueError, UsuarioNaoEncontrado):
         raise nao_autorizado
@@ -80,7 +80,7 @@ CurrentUser = Annotated[Usuario, Depends(get_current_user)]
 
 # Momento do login, repassado ao token renovado. Depende de get_current_user
 # para só ler o token depois de validado.
-def get_auth_time(
+async def get_auth_time(
     _usuario: CurrentUser, token: Annotated[str, Depends(oauth2_scheme)]
 ) -> int:
     return _decodificar(token)['auth_time']

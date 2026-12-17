@@ -1,7 +1,7 @@
 from http import HTTPStatus
 
 from fastapi import HTTPException
-from sqlalchemy.orm import Session
+from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.auth import create_access_token
 from app.models import Usuario
@@ -10,9 +10,9 @@ from app.services import auth_service
 from app.services.exceptions import CredenciaisInvalidas, SessaoExpirada
 
 
-def login(session: Session, email: str, senha: str) -> Token:
+async def login(session: AsyncSession, email: str, senha: str) -> Token:
     try:
-        usuario = auth_service.autenticar(session, email, senha)
+        usuario = await auth_service.autenticar(session, email, senha)
     except CredenciaisInvalidas:
         # A mesma mensagem para e-mail inexistente e senha errada.
         raise HTTPException(
@@ -23,7 +23,7 @@ def login(session: Session, email: str, senha: str) -> Token:
     return Token(access_token=create_access_token(usuario))
 
 
-def renovar(usuario: Usuario, auth_time: int) -> Token:
+async def renovar(usuario: Usuario, auth_time: int) -> Token:
     try:
         auth_service.validar_renovacao(auth_time)
     except SessaoExpirada:

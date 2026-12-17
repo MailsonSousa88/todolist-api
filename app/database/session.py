@@ -2,8 +2,7 @@ from functools import lru_cache
 from typing import Annotated
 
 from fastapi import Depends
-from sqlalchemy import create_engine
-from sqlalchemy.orm import Session
+from sqlalchemy.ext.asyncio import AsyncSession, create_async_engine
 
 from app.config.settings import get_settings
 
@@ -12,7 +11,7 @@ from app.config.settings import get_settings
 def get_engine():
     # hide_parameters impede que os valores das consultas (que podem conter
     # dados pessoais e hashes) apareçam nas mensagens de erro e nos logs.
-    return create_engine(
+    return create_async_engine(
         get_settings().DATABASE_URL.get_secret_value(),
         echo=False,
         hide_parameters=True,
@@ -21,9 +20,11 @@ def get_engine():
 
 
 # Uma sessão por requisição, fechada ao final.
-def get_db():
-    with Session(get_engine()) as session:
+# expire_on_commit=False: em modo assíncrono, ler um atributo expirado
+# tentaria consultar o banco fora de um `await` e falharia.
+async def get_db():
+    async with AsyncSession(get_engine(), expire_on_commit=False) as session:
         yield session
 
 
-SessionDep = Annotated[Session, Depends(get_db)]
+SessionDep = Annotated[AsyncSession, Depends(get_db)]
