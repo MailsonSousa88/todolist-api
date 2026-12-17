@@ -1,4 +1,5 @@
-from datetime import datetime
+from datetime import UTC, datetime, timedelta
+from itertools import count
 
 import pytest
 from fastapi.testclient import TestClient
@@ -6,24 +7,45 @@ from sqlalchemy import create_engine, event
 from sqlalchemy.orm import Session
 from sqlalchemy.pool import StaticPool
 
-from app.database.repositorio import listaDeTarefas
+from app.database.session import get_db
 from app.main import app
-from app.models import Base
-from app.schemas.tarefa import TarefaSchemaBD
+from app.models import Base, Tarefa
 
 
+# Datas previsíveis e sempre crescentes: o relógio do SQLite só tem precisão
+# de segundo, o que deixaria a ordenação por data instável.
 @pytest.fixture(autouse=True)
-def limpar_repositorio():
-    listaDeTarefas.clear()
+def relogio():
+    instantes = (
+        datetime(2026, 1, 1, tzinfo=UTC) + timedelta(seconds=n)
+        for n in count()
+    )
 
+    def ao_inserir(_mapper, _conexao, tarefa):
+        agora = next(instantes)
+        tarefa.data_criacao = tarefa.data_criacao or agora
+        tarefa.data_atualizacao = tarefa.data_atualizacao or agora
+
+    def ao_atualizar(_mapper, _conexao, tarefa):
+        tarefa.data_atualizacao = next(instantes)
+
+    event.listen(Tarefa, 'before_insert', ao_inserir)
+    event.listen(Tarefa, 'before_update', ao_atualizar)
     yield
+    event.remove(Tarefa, 'before_insert', ao_inserir)
+    event.remove(Tarefa, 'before_update', ao_atualizar)
 
-    listaDeTarefas.clear()
 
-
+# A API dos testes usa o banco em memória no lugar do PostgreSQL.
 @pytest.fixture
-def client():
-    return TestClient(app)
+def client(engine):
+    def get_db_de_teste():
+        with Session(engine) as session:
+            yield session
+
+    app.dependency_overrides[get_db] = get_db_de_teste
+    yield TestClient(app)
+    app.dependency_overrides.clear()
 
 
 @pytest.fixture
@@ -129,14 +151,12 @@ def tarefas_para_filtros(client, tarefas_criadas):
 # Tarefas com datas fixas, para os testes não dependerem do dia da execução.
 # O dia final usa 23:59 para provar que o período é inclusivo.
 @pytest.fixture
-def tarefas_datadas():
+def tarefas_datadas(session):
     for dia, hora in [(10, 0), (20, 23), (30, 12)]:
-        listaDeTarefas.append(
-            TarefaSchemaBD(
-                titulo=f'Tarefa do dia {dia}',
-                data_criacao=datetime(2025, 1, dia, hora, 59),
-            )
-        )
+        tarefa = Tarefa(titulo=f'Tarefa do dia {dia}')
+        tarefa.data_criacao = datetime(2025, 1, dia, hora, 59, tzinfo=UTC)
+        session.add(tarefa)
+    session.commit()
 
 
 # Banco em memória, novo e vazio a cada teste.
