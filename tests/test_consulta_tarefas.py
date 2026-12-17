@@ -1,5 +1,10 @@
 from http import HTTPStatus
 
+import pytest
+
+# As rotas de tarefas exigem token.
+pytestmark = pytest.mark.usefixtures('autenticado')
+
 
 # T08 - Verificar se a API retorna uma lista vazia quando não existem tarefas.
 def test_listar_tarefas_sem_tarefas_cadastradas(client):

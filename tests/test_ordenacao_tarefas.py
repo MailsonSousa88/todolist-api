@@ -1,3 +1,9 @@
+import pytest
+
+# As rotas de tarefas exigem token.
+pytestmark = pytest.mark.usefixtures('autenticado')
+
+
 # T36 - Ordenar tarefas por data de criação em ordem crescente.
 def test_ordenar_por_data_criacao_crescente(client, tarefas_criadas):
     response = client.get('/tarefas/?ordenar_por=data_criacao&ordem=asc')

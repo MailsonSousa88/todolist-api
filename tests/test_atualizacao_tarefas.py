@@ -1,5 +1,10 @@
 from http import HTTPStatus
 
+import pytest
+
+# As rotas de tarefas exigem token.
+pytestmark = pytest.mark.usefixtures('autenticado')
+
 
 # T15 - Verificar se é possível atualizar o título e a descrição de uma tarefa.
 def test_atualizar_titulo_e_descricao(

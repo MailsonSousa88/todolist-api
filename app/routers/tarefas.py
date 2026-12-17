@@ -5,6 +5,7 @@ from uuid import UUID
 
 from fastapi import APIRouter, Query
 
+from app.auth import CurrentUser
 from app.controllers import tarefa_controller
 from app.database.session import SessionDep
 from app.schemas.tarefa import (
@@ -15,13 +16,14 @@ from app.schemas.tarefa import (
     TarefaSchemaPublico,
 )
 
+# Todas as rotas exigem token e só alcançam as tarefas do usuário logado.
 router = APIRouter(prefix='/tarefas', tags=['tarefas'])
 
 
 # Lista as tarefas. Aceita na query os filtros concluida, tag, titulo,
 # data_inicio e data_fim, a ordenação (ordenar_por, ordem) e a paginação
 # opcional (pagina, limite até 100). Erros: 400 se o período for invertido;
-# 422 para valor inválido ou parâmetro desconhecido.
+# 422 para valor inválido ou parâmetro desconhecido; 401 sem token válido.
 @router.get(
     '/',
     response_model=list[TarefaSchemaPublico] | TarefaSchemaPaginada,
@@ -33,13 +35,16 @@ router = APIRouter(prefix='/tarefas', tags=['tarefas'])
     ),
 )
 def listar_tarefas(
-    session: SessionDep, filtro: Annotated[FiltroTarefa, Query()]
+    session: SessionDep,
+    usuario: CurrentUser,
+    filtro: Annotated[FiltroTarefa, Query()],
 ):
-    return tarefa_controller.listar(session, filtro)
+    return tarefa_controller.listar(session, usuario, filtro)
 
 
 # Consulta uma tarefa. Recebe o UUID no caminho.
-# Erros: 404 se não existir; 422 se o UUID for malformado.
+# Erros: 401 sem token válido; 404 se não existir ou for de outro usuário; 422
+# se o UUID for malformado.
 @router.get(
     '/{id}',
     response_model=TarefaSchemaPublico,
@@ -50,12 +55,12 @@ def listar_tarefas(
         'existir.'
     ),
 )
-def listar_tarefa_por_id(session: SessionDep, id: UUID):
-    return tarefa_controller.buscar(session, id)
+def listar_tarefa_por_id(session: SessionDep, usuario: CurrentUser, id: UUID):
+    return tarefa_controller.buscar(session, usuario, id)
 
 
 # Cria uma tarefa. Recebe titulo, descricao e tags no corpo.
-# Erros: 422 se o corpo não atender ao schema.
+# Erros: 401 sem token válido; 422 se o corpo não atender ao schema.
 @router.post(
     '/',
     response_model=TarefaSchemaPublico,
@@ -66,12 +71,15 @@ def listar_tarefa_por_id(session: SessionDep, id: UUID):
         ' ID e as datas e define a tarefa como pendente.'
     ),
 )
-def criar_tarefa(session: SessionDep, tarefa: TarefaSchema):
-    return tarefa_controller.criar(session, tarefa)
+def criar_tarefa(
+    session: SessionDep, usuario: CurrentUser, tarefa: TarefaSchema
+):
+    return tarefa_controller.criar(session, usuario, tarefa)
 
 
 # Substitui uma tarefa. Recebe o UUID no caminho e titulo, descricao, tags e
-# concluida no corpo. Erros: 404 se não existir; 422 se algo for inválido.
+# concluida no corpo. Erros: 401 sem token válido; 404 se não existir ou for
+# de outro usuário; 422 se algo for inválido.
 @router.put(
     '/{id}',
     response_model=TarefaSchemaPublico,
@@ -84,13 +92,17 @@ def criar_tarefa(session: SessionDep, tarefa: TarefaSchema):
     ),
 )
 def atualizar_tarefa(
-    session: SessionDep, id: UUID, tarefa: TarefaSchemaAtualizado
+    session: SessionDep,
+    usuario: CurrentUser,
+    id: UUID,
+    tarefa: TarefaSchemaAtualizado,
 ):
-    return tarefa_controller.atualizar(session, id, tarefa)
+    return tarefa_controller.atualizar(session, usuario, id, tarefa)
 
 
 # Exclui uma tarefa. Recebe o UUID no caminho e não devolve corpo.
-# Erros: 404 se não existir; 422 se o UUID for malformado.
+# Erros: 401 sem token válido; 404 se não existir ou for de outro usuário; 422
+# se o UUID for malformado.
 @router.delete(
     '/{id}',
     status_code=HTTPStatus.NO_CONTENT,
@@ -100,5 +112,5 @@ def atualizar_tarefa(
         ' sucesso ou 404 se a tarefa não existir.'
     ),
 )
-def excluir_tarefa(session: SessionDep, id: UUID):
-    tarefa_controller.excluir(session, id)
+def excluir_tarefa(session: SessionDep, usuario: CurrentUser, id: UUID):
+    tarefa_controller.excluir(session, usuario, id)

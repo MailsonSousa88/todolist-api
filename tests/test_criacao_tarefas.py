@@ -1,6 +1,11 @@
 from http import HTTPStatus
 from uuid import UUID
 
+import pytest
+
+# As rotas de tarefas exigem token.
+pytestmark = pytest.mark.usefixtures('autenticado')
+
 
 # T01 - Testa se a tarefa foi criada, e se o status code foi adequado (201) -
 # CREATED

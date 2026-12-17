@@ -1,5 +1,10 @@
 from http import HTTPStatus
 
+import pytest
+
+# As rotas de tarefas exigem token.
+pytestmark = pytest.mark.usefixtures('autenticado')
+
 
 # T21 - Verificar se é possível excluir uma tarefa existente.
 def test_excluir_tarefa_existente(client, tarefa_criada):

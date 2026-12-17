@@ -1,5 +1,10 @@
 from http import HTTPStatus
 
+import pytest
+
+# As rotas de tarefas exigem token.
+pytestmark = pytest.mark.usefixtures('autenticado')
+
 
 # T26 - Filtrar tarefas concluídas com resultado encontrado.
 def test_filtrar_tarefas_concluidas(client, tarefas_para_filtros):

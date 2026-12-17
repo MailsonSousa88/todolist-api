@@ -3,6 +3,9 @@ from http import HTTPStatus
 
 import pytest
 
+# As rotas de tarefas exigem token.
+pytestmark = pytest.mark.usefixtures('autenticado')
+
 
 # esperado = (pagina, limite, quantidade de tarefas devolvidas)
 @pytest.mark.parametrize(
