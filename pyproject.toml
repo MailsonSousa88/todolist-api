@@ -1,18 +1,68 @@
 [project]
 name = "todolist-api"
 version = "0.1.0"
-description = "Add your description here"
+description = "API REST de lista de tarefas com FastAPI, da disciplina Programação para Internet II"
 readme = "README.md"
 requires-python = ">=3.12"
 dependencies = [
+    "alembic>=1.20.1",
     "anyio>=4.15.1",
     "fastapi[standard]>=0.141.1",
+    "psycopg[binary]>=3.3.10",
+    "pwdlib[argon2]>=0.4.2",
+    "pydantic-settings>=2.15.0",
+    "pyjwt>=2.15.1",
+    "sqlalchemy[asyncio]>=2.1.10",
     "starlette>=1.7.0",
 ]
 
 [dependency-groups]
 dev = [
+    "factory-boy>=3.3.3",
+    "freezegun>=1.5.5",
     "httpx2>=2.13.1",
     "pytest>=9.1.1",
+    "pytest-asyncio>=1.5.0",
+    "pytest-cov>=7.1.0",
     "ruff>=0.16.9",
+    "taskipy>=1.14.1",
+    "testcontainers>=4.15.0",
 ]
+
+[tool.ruff]
+line-length = 79
+extend-exclude = ['migrations']
+
+[tool.ruff.lint]
+preview = true
+select = ['I', 'F', 'E', 'W', 'PL', 'PT', 'FAST']
+
+[tool.ruff.lint.per-file-ignores]
+# Nos testes, numeros literais nos asserts sao o proprio valor esperado
+'tests/*' = ['PLR2004']
+
+[tool.ruff.format]
+quote-style = 'single'
+
+[tool.pytest]
+pythonpath = ['.']
+asyncio_mode = 'auto'
+asyncio_default_fixture_loop_scope = 'function'
+
+[tool.coverage.run]
+source = ['app']
+# O SQLAlchemy assíncrono usa greenlet; sem isto a cobertura erra a conta.
+concurrency = ['thread', 'greenlet']
+
+[tool.coverage.report]
+fail_under = 80
+show_missing = true
+
+[tool.taskipy.tasks]
+lint = 'ruff check && ruff format --check'
+pre_format = 'ruff check --fix'
+format = 'ruff format'
+run = 'fastapi dev app/main.py'
+pre_test = 'task lint'
+test = 'pytest -s --cov'
+post_test = 'coverage html'
