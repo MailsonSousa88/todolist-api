@@ -42,6 +42,13 @@ Copy-Item .env.example .env
 
 Os valores vão sem aspas. O `.env` não é versionado.
 
+Suba o banco (exige Docker) e crie as tabelas:
+
+```powershell
+docker compose up -d banco
+uv run alembic upgrade head
+```
+
 Inicie o servidor de desenvolvimento:
 
 ```powershell
