@@ -16,8 +16,8 @@ from sqlalchemy.orm import Mapped, mapped_column, relationship
 from app.database.base import Base
 
 
-# Tags em tabela própria: funciona igual no PostgreSQL e no SQLite dos testes
-# (ARRAY só existe no PostgreSQL) e permite filtrar pela tag exata.
+# Tags em tabela própria: permite filtrar pela tag exata com SQL comum e
+# guardar a ordem em que foram enviadas.
 class TarefaTag(Base):
     __tablename__ = 'tarefa_tags'
 
