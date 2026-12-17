@@ -1,5 +1,6 @@
 from datetime import UTC, datetime, timedelta
 from itertools import count
+from uuid import UUID
 
 import pytest
 from fastapi.testclient import TestClient
@@ -164,9 +165,11 @@ def tarefas_para_filtros(client, tarefas_criadas):
 # Tarefas com datas fixas, para os testes não dependerem do dia da execução.
 # O dia final usa 23:59 para provar que o período é inclusivo.
 @pytest.fixture
-def tarefas_datadas(session):
+def tarefas_datadas(session, usuario):
     for dia, hora in [(10, 0), (20, 23), (30, 12)]:
-        tarefa = Tarefa(titulo=f'Tarefa do dia {dia}')
+        tarefa = Tarefa(
+            titulo=f'Tarefa do dia {dia}', usuario_id=UUID(usuario['id'])
+        )
         tarefa.data_criacao = datetime(2025, 1, dia, hora, 59, tzinfo=UTC)
         session.add(tarefa)
     session.commit()
@@ -228,3 +231,18 @@ def token(client, usuario, dados_usuario):
 @pytest.fixture
 def cabecalho(token):
     return {'Authorization': f'Bearer {token}'}
+
+
+# Faz o client dos testes de tarefas enviar o token em todas as requisições.
+@pytest.fixture
+def autenticado(client, cabecalho):
+    client.headers.update(cabecalho)
+
+
+@pytest.fixture
+def cabecalho_outro(client, outra_conta):
+    response = client.post(
+        '/auth/token',
+        data={'username': outra_conta['email'], 'password': 'senha-da-bia'},
+    )
+    return {'Authorization': f'Bearer {response.json()["access_token"]}'}

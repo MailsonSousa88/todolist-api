@@ -4,7 +4,7 @@ from uuid import UUID
 from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 
-from app.models import Tarefa, TarefaTag
+from app.models import Tarefa, TarefaTag, Usuario
 from app.schemas.tarefa import (
     FiltroTarefa,
     TarefaSchema,
@@ -13,15 +13,21 @@ from app.schemas.tarefa import (
 from app.services.exceptions import PeriodoInvalido, TarefaNaoEncontrada
 
 
-def criar(session: Session, dados: TarefaSchema) -> Tarefa:
-    tarefa = Tarefa(**dados.model_dump())
+def criar(session: Session, usuario: Usuario, dados: TarefaSchema) -> Tarefa:
+    tarefa = Tarefa(**dados.model_dump(), usuario_id=usuario.id)
     session.add(tarefa)
     session.commit()
     return tarefa
 
 
-def buscar(session: Session, id: UUID) -> Tarefa:
-    tarefa = session.get(Tarefa, id)
+# Toda consulta de tarefas parte daqui: cada um só enxerga as próprias.
+def _do_usuario(usuario: Usuario):
+    return select(Tarefa).where(Tarefa.usuario_id == usuario.id)
+
+
+def buscar(session: Session, usuario: Usuario, id: UUID) -> Tarefa:
+    # A tarefa de outro usuário é tratada como inexistente.
+    tarefa = session.scalar(_do_usuario(usuario).where(Tarefa.id == id))
     if tarefa is None:
         raise TarefaNaoEncontrada
     return tarefa
@@ -49,12 +55,14 @@ def _aplicar_filtros(consulta, filtro: FiltroTarefa):
     return consulta
 
 
-def listar(session: Session, filtro: FiltroTarefa) -> list[Tarefa] | dict:
+def listar(
+    session: Session, usuario: Usuario, filtro: FiltroTarefa
+) -> list[Tarefa] | dict:
     inicio, fim = filtro.data_inicio, filtro.data_fim
     if inicio and fim and inicio > fim:
         raise PeriodoInvalido
 
-    consulta = _aplicar_filtros(select(Tarefa), filtro)
+    consulta = _aplicar_filtros(_do_usuario(usuario), filtro)
 
     coluna = getattr(Tarefa, filtro.ordenar_por)
     direcao = coluna.desc() if filtro.ordem == 'desc' else coluna.asc()
@@ -82,9 +90,12 @@ def listar(session: Session, filtro: FiltroTarefa) -> list[Tarefa] | dict:
 
 
 def atualizar(
-    session: Session, id: UUID, dados: TarefaSchemaAtualizado
+    session: Session,
+    usuario: Usuario,
+    id: UUID,
+    dados: TarefaSchemaAtualizado,
 ) -> Tarefa:
-    tarefa = buscar(session, id)
+    tarefa = buscar(session, usuario, id)
     tarefa.titulo = dados.titulo
     tarefa.descricao = dados.descricao
     tarefa.concluida = dados.concluida
@@ -99,6 +110,6 @@ def atualizar(
     return tarefa
 
 
-def excluir(session: Session, id: UUID) -> None:
-    session.delete(buscar(session, id))
+def excluir(session: Session, usuario: Usuario, id: UUID) -> None:
+    session.delete(buscar(session, usuario, id))
     session.commit()

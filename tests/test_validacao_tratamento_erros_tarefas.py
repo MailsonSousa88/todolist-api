@@ -1,5 +1,10 @@
 from http import HTTPStatus
 
+import pytest
+
+# As rotas de tarefas exigem token.
+pytestmark = pytest.mark.usefixtures('autenticado')
+
 
 # T44 - Rejeitar a criação de uma tarefa sem título.
 def test_criar_tarefa_sem_titulo(client):

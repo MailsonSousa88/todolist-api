@@ -59,6 +59,13 @@ class Tarefa(Base):
         default_factory=list,
     )
     concluida: Mapped[bool] = mapped_column(default=False)
+    # Pode ser nulo: tarefas gravadas antes de existirem usuários continuam no
+    # banco, sem aparecer na API. Excluir o usuário exclui as tarefas dele.
+    usuario_id: Mapped[UUID | None] = mapped_column(
+        ForeignKey('usuarios.id', ondelete='CASCADE'),
+        default=None,
+        index=True,
+    )
     data_criacao: Mapped[datetime] = mapped_column(
         DateTime(timezone=True), server_default=func.now(), init=False
     )

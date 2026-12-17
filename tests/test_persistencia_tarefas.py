@@ -2,6 +2,9 @@ from http import HTTPStatus
 
 import pytest
 
+# As rotas de tarefas exigem token.
+pytestmark = pytest.mark.usefixtures('autenticado')
+
 
 def test_atualizar_mantendo_e_reordenando_tags(client, tarefa_criada):
     tarefa = tarefa_criada.json()

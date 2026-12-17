@@ -6,6 +6,7 @@ from uuid import UUID
 from fastapi import HTTPException
 from sqlalchemy.orm import Session
 
+from app.models import Usuario
 from app.schemas.tarefa import (
     FiltroTarefa,
     TarefaSchema,
@@ -24,20 +25,20 @@ def _publica(tarefa) -> TarefaSchemaPublico:
     return TarefaSchemaPublico.model_validate(tarefa)
 
 
-def criar(session: Session, dados: TarefaSchema):
-    return _publica(tarefa_service.criar(session, dados))
+def criar(session: Session, usuario: Usuario, dados: TarefaSchema):
+    return _publica(tarefa_service.criar(session, usuario, dados))
 
 
-def buscar(session: Session, id: UUID):
+def buscar(session: Session, usuario: Usuario, id: UUID):
     try:
-        return _publica(tarefa_service.buscar(session, id))
+        return _publica(tarefa_service.buscar(session, usuario, id))
     except TarefaNaoEncontrada:
         raise _nao_encontrada('A tarefa não foi encontrada...')
 
 
-def listar(session: Session, filtro: FiltroTarefa):
+def listar(session: Session, usuario: Usuario, filtro: FiltroTarefa):
     try:
-        resultado = tarefa_service.listar(session, filtro)
+        resultado = tarefa_service.listar(session, usuario, filtro)
     except PeriodoInvalido:
         raise HTTPException(
             status_code=HTTPStatus.BAD_REQUEST,
@@ -50,15 +51,17 @@ def listar(session: Session, filtro: FiltroTarefa):
     return {**resultado, 'tarefas': tarefas}
 
 
-def atualizar(session: Session, id: UUID, dados: TarefaSchemaAtualizado):
+def atualizar(
+    session: Session, usuario: Usuario, id: UUID, dados: TarefaSchemaAtualizado
+):
     try:
-        return _publica(tarefa_service.atualizar(session, id, dados))
+        return _publica(tarefa_service.atualizar(session, usuario, id, dados))
     except TarefaNaoEncontrada:
         raise _nao_encontrada()
 
 
-def excluir(session: Session, id: UUID) -> None:
+def excluir(session: Session, usuario: Usuario, id: UUID) -> None:
     try:
-        tarefa_service.excluir(session, id)
+        tarefa_service.excluir(session, usuario, id)
     except TarefaNaoEncontrada:
         raise _nao_encontrada()
