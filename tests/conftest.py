@@ -2,9 +2,13 @@ from datetime import datetime
 
 import pytest
 from fastapi.testclient import TestClient
+from sqlalchemy import create_engine, event
+from sqlalchemy.orm import Session
+from sqlalchemy.pool import StaticPool
 
 from app.database.repositorio import listaDeTarefas
 from app.main import app
+from app.models import Base
 from app.schemas.tarefa import TarefaSchemaBD
 
 
@@ -133,3 +137,28 @@ def tarefas_datadas():
                 data_criacao=datetime(2025, 1, dia, hora, 59),
             )
         )
+
+
+# Banco em memória, novo e vazio a cada teste.
+@pytest.fixture
+def engine():
+    engine = create_engine(
+        'sqlite://',
+        connect_args={'check_same_thread': False},
+        poolclass=StaticPool,
+    )
+
+    # O SQLite só respeita chaves estrangeiras se isto for ligado.
+    @event.listens_for(engine, 'connect')
+    def ligar_chaves_estrangeiras(conexao, _registro):
+        conexao.execute('PRAGMA foreign_keys=ON')
+
+    Base.metadata.create_all(engine)
+    yield engine
+    engine.dispose()
+
+
+@pytest.fixture
+def session(engine):
+    with Session(engine) as session:
+        yield session
