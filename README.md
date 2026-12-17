@@ -1,4 +1,4 @@
-﻿# API de Lista de Tarefas (To-Do)
+# API de Lista de Tarefas (To-Do)
 
 API REST desenvolvida como atividade acadêmica para praticar CRUD, métodos HTTP, validação de dados e filtros com Query Parameters usando FastAPI.
 
@@ -6,8 +6,6 @@ API REST desenvolvida como atividade acadêmica para praticar CRUD, métodos HTT
 - **Aluno:** F. Mailson da Silva Sousa
 - **Disciplina:** Programação para Internet II
 - **Atividade 02:** Desenvolvimento de uma API de Lista de Tarefas
-
-O [guia da atividade](guia.md) contém a transcrição dos requisitos do PDF fornecido pelo professor.
 
 ## Tecnologias
 
@@ -34,7 +32,7 @@ uv sync
 Inicie o servidor de desenvolvimento:
 
 ```powershell
-uv run fastapi dev main.py
+uv run task run
 ```
 
 Não é necessário ativar o ambiente virtual manualmente ao usar `uv run`.
@@ -49,14 +47,23 @@ Com o servidor em execução, acesse:
 
 As tarefas são armazenadas em uma lista em memória. Reiniciar o servidor, inclusive pela recarga automática após alterações no código, apaga os dados cadastrados.
 
+## Comandos do projeto
+
+| Comando | O que faz |
+| --- | --- |
+| `uv run task run` | Sobe a API em modo de desenvolvimento |
+| `uv run task lint` | Verifica o código e a formatação com o Ruff |
+| `uv run task format` | Corrige os avisos automáticos e formata o código |
+| `uv run task test` | Roda o lint e os testes e gera a cobertura em `htmlcov/` |
+
 ## Rotas
 
 | Método | Caminho | Operação | Status de sucesso |
 | --- | --- | --- | --- |
 | GET | `/` | Exibir mensagem de boas-vindas | 200 |
-| GET | `/tarefas` | Listar tarefas e receber filtros | 200 |
+| GET | `/tarefas/` | Listar tarefas e receber filtros | 200 |
 | GET | `/tarefas/{id}` | Consultar uma tarefa pelo UUID | 200 |
-| POST | `/tarefas` | Criar uma tarefa | 201 |
+| POST | `/tarefas/` | Criar uma tarefa | 201 |
 | PUT | `/tarefas/{id}` | Atualizar uma tarefa | 200 |
 | DELETE | `/tarefas/{id}` | Excluir uma tarefa, sem corpo na resposta | 204 |
 
@@ -64,7 +71,7 @@ Nas rotas com `{id}`, utilize o UUID retornado ao criar ou listar uma tarefa. Um
 
 ## Criar uma tarefa
 
-Envie um JSON para `POST /tarefas`:
+Envie um JSON para `POST /tarefas/`:
 
 ```json
 {
@@ -101,44 +108,41 @@ Se `descricao` ou `tags` forem omitidos, recebem os padrões `null` e `[]`; os v
 
 ## Filtros de consulta
 
-A rota `GET /tarefas` recebe os seguintes parâmetros opcionais:
+A rota `GET /tarefas/` recebe os seguintes parâmetros opcionais:
 
 | Parâmetro | Tipo | Critério |
 | --- | --- | --- |
 | `concluida` | Booleano | Situação igual a `true` ou `false` |
 | `tag` | Texto | Tag exata presente na lista de tags, distinguindo maiúsculas e minúsculas |
 | `titulo` | Texto | Trecho contido no título, ignorando maiúsculas e minúsculas |
+| `data_inicio` | Data `YYYY-MM-DD` | Criadas a partir desta data, inclusive |
+| `data_fim` | Data `YYYY-MM-DD` | Criadas até esta data, inclusive |
+| `ordenar_por` | `id`, `titulo`, `data_criacao`, `data_atualizacao` | Campo de ordenação (padrão `id`) |
+| `ordem` | `asc` ou `desc` | Direção da ordenação (padrão `asc`) |
+| `pagina` | Inteiro a partir de 1 | Página desejada (padrão 1) |
+| `limite` | Inteiro de 1 a 100 | Tarefas por página (padrão 5) |
+
+A paginação é opcional. Sem `pagina` e `limite`, a resposta é a lista de tarefas; com um deles, é um objeto com `pagina`, `limite`, `total` e `tarefas`. Um período invertido responde `400`, e um parâmetro desconhecido ou inválido responde `422`.
 
 Exemplos de URLs:
 
 ```text
-/tarefas
-/tarefas?concluida=true
-/tarefas?concluida=false
-/tarefas?tag=python
-/tarefas?titulo=python
-/tarefas?concluida=false&tag=python&titulo=estudar
+/tarefas/?concluida=false&tag=python&titulo=estudar
+/tarefas/?data_inicio=2026-01-01&data_fim=2026-01-31
+/tarefas/?ordenar_por=data_criacao&ordem=desc&pagina=2&limite=10
 ```
 
-Quando combinados com `&`, todos os filtros informados precisam ser atendidos. A busca por título usa `lower()` e não remove acentos nem corrige erros de digitação.
-
-**Limitação atual:** o `return tarefas_filtradas` está dentro do `for`. Com filtros, a listagem retorna apenas a primeira tarefa correspondente; quando nenhuma corresponde, a função retorna `None`, causando erro de validação da resposta (500). O retorno precisa ficar após o laço para concluir a filtragem.
+Quando combinados com `&`, todos os filtros informados precisam ser atendidos. A busca por título ignora maiúsculas e minúsculas, mas não remove acentos.
 
 ## Estrutura do projeto
 
-| Arquivo | Responsabilidade |
+| Caminho | Responsabilidade |
 | --- | --- |
-| [main.py](main.py) | Aplicação FastAPI, rotas e filtros |
-| [tarefa_schema.py](tarefa_schema.py) | Schemas de entrada, armazenamento e resposta |
-| [repositorio_de_tarefas.py](repositorio_de_tarefas.py) | Lista de tarefas em memória |
-| [pyproject.toml](pyproject.toml) | Metadados e dependências do projeto |
-| [uv.lock](uv.lock) | Versões resolvidas das dependências |
-
-## Pendências da atividade
-
-- Corrigir o retorno da listagem com filtros.
-- Implementar ordenação por campo e direção.
-- Implementar paginação.
-- Implementar consulta por período de criação.
-
-Na implementação atual, a consulta por ID usa `TarefaSchema` como modelo de resposta e exibe somente `titulo`, `descricao` e `tags`. A listagem, a criação e a atualização utilizam o schema público, que também inclui ID, situação e datas.
+| [app/main.py](app/main.py) | Criação da aplicação e registro dos routers |
+| [app/routers/](app/routers) | Endpoints (a view da API) |
+| [app/controllers/](app/controllers) | Acionam os services e traduzem erros para HTTP |
+| [app/services/](app/services) | Regras de negócio |
+| [app/schemas/](app/schemas) | Entrada e saída da API |
+| [app/database/](app/database) | Armazenamento das tarefas |
+| [tests/](tests) | Testes automatizados |
+| [pyproject.toml](pyproject.toml) | Dependências e configuração das ferramentas |

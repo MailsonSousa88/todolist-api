@@ -1,7 +1,7 @@
 [project]
 name = "todolist-api"
 version = "0.1.0"
-description = "Add your description here"
+description = "API REST de lista de tarefas com FastAPI, da disciplina Programação para Internet II"
 readme = "README.md"
 requires-python = ">=3.12"
 dependencies = [
