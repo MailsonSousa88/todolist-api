@@ -70,3 +70,10 @@ def test_paginacao_invalida(client, query):
         'query',
         query.split('=')[0],
     ]
+
+
+@pytest.mark.parametrize('query', ['cor=azul', 'Tag=python', 'limite=101'])
+def test_parametro_desconhecido_ou_acima_do_teto(client, query):
+    response = client.get(f'/tarefas/?{query}')
+
+    assert response.status_code == HTTPStatus.UNPROCESSABLE_ENTITY

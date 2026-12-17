@@ -1,8 +1,8 @@
-from datetime import date
 from uuid import UUID
 
 from app.database.repositorio import listaDeTarefas
 from app.schemas.tarefa import (
+    FiltroTarefa,
     TarefaSchema,
     TarefaSchemaAtualizado,
     TarefaSchemaBD,
@@ -23,43 +23,37 @@ def buscar(id: UUID) -> TarefaSchemaBD:
     raise TarefaNaoEncontrada
 
 
-def listar(  # noqa: PLR0913, PLR0917 (vira FiltroTarefa na #24)
-    concluida: bool | None,
-    tag: str | None,
-    titulo: str | None,
-    data_inicio: date | None,
-    data_fim: date | None,
-    ordenar_por: str,
-    ordem: str,
-    pagina: int | None,
-    limite: int | None,
-) -> list[TarefaSchemaBD] | dict:
-    if data_inicio and data_fim and data_inicio > data_fim:
+def listar(filtro: FiltroTarefa) -> list[TarefaSchemaBD] | dict:
+    inicio_periodo, fim_periodo = filtro.data_inicio, filtro.data_fim
+    if inicio_periodo and fim_periodo and inicio_periodo > fim_periodo:
         raise PeriodoInvalido
 
     def atende_aos_filtros(tarefa: TarefaSchemaBD) -> bool:
         # Só a data é comparada, para incluir todos os horários do dia final.
         criada_em = tarefa.data_criacao.date()
         return (
-            (concluida is None or tarefa.concluida == concluida)
-            and (tag is None or tag in tarefa.tags)
-            and (titulo is None or titulo.lower() in tarefa.titulo.lower())
-            and (data_inicio is None or criada_em >= data_inicio)
-            and (data_fim is None or criada_em <= data_fim)
+            (filtro.concluida is None or tarefa.concluida == filtro.concluida)
+            and (filtro.tag is None or filtro.tag in tarefa.tags)
+            and (
+                filtro.titulo is None
+                or filtro.titulo.lower() in tarefa.titulo.lower()
+            )
+            and (inicio_periodo is None or criada_em >= inicio_periodo)
+            and (fim_periodo is None or criada_em <= fim_periodo)
         )
 
     tarefas = sorted(
         filter(atende_aos_filtros, listaDeTarefas),
-        key=lambda tarefa: getattr(tarefa, ordenar_por),
-        reverse=ordem == 'desc',
+        key=lambda tarefa: getattr(tarefa, filtro.ordenar_por),
+        reverse=filtro.ordem == 'desc',
     )
 
     # A paginação é opcional: só existe se um dos dois for informado.
-    if pagina is None and limite is None:
+    if filtro.pagina is None and filtro.limite is None:
         return tarefas
 
-    pagina = pagina or 1
-    limite = limite or 5
+    pagina = filtro.pagina or 1
+    limite = filtro.limite or 5
     inicio = (pagina - 1) * limite
     return {
         'pagina': pagina,
