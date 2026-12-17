@@ -1,0 +1,2 @@
+# O script roda no Linux do contêiner: com quebra de linha do Windows, falharia.
+*.sh text eol=lf
