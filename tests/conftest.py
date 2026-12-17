@@ -1,8 +1,8 @@
 import pytest
 from fastapi.testclient import TestClient
 
-from repositorio_de_tarefas import listaDeTarefas
-from src.main import app
+from app.database.repositorio import listaDeTarefas
+from app.main import app
 
 
 @pytest.fixture(autouse=True)

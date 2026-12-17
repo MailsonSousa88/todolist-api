@@ -5,8 +5,8 @@ from uuid import UUID
 
 from fastapi import FastAPI, HTTPException, Query
 
-from repositorio_de_tarefas import listaDeTarefas
-from tarefa_schema import (
+from app.database.repositorio import listaDeTarefas
+from app.schemas.tarefa import (
     TarefaSchema,
     TarefaSchemaAtualizado,
     TarefaSchemaBD,
