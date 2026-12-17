@@ -36,10 +36,10 @@ class TarefaSchemaPublico(BaseModel):
 class TarefaSchemaAtualizado(TarefaSchema):
     concluida: bool
 
+
 # Permite o retorno das respostas paginadas
 class TarefaSchemaPaginada(BaseModel):
-    pagina: int 
+    pagina: int
     limite: int
     total: int
     tarefas: list[TarefaSchemaPublico]
-    

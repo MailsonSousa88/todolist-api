@@ -20,61 +20,81 @@ app = FastAPI()
 
 
 @app.get(
-    "/",
-    summary="Mensagem de boas-vindas",
-    description="Retorna uma mensagem de boas-vindas da API.",
+    '/',
+    summary='Mensagem de boas-vindas',
+    description='Retorna uma mensagem de boas-vindas da API.',
 )
 def root():
-    return {"mensagem": "Ola, mundo!"}
+    return {'mensagem': 'Ola, mundo!'}
 
 
 # Listar todas as tarefas
 
 
 @app.get(
-    "/tarefas",
+    '/tarefas',
     response_model=list[TarefaSchemaPublico] | TarefaSchemaPaginada,
     status_code=HTTPStatus.OK,
-    summary="Listar Tarefas",
-    description="Lista tarefas com filtros por situação, tag, título e período de criação, além de ordenação e paginação opcional.",
+    summary='Listar Tarefas',
+    description=(
+        'Lista tarefas com filtros por situação, tag, título e período de '
+        'criação, além de ordenação e paginação opcional.'
+    ),
 )
-def listar_tarefas(
+def listar_tarefas(  # noqa: PLR0913, PLR0917 (vira FiltroTarefa na #24)
     concluida: Annotated[
         bool | None,
         Query(
-            title="Filtro de Situação", description="Filtra todas tarefas por situação"
+            title='Filtro de Situação',
+            description='Filtra todas tarefas por situação',
         ),
     ] = None,
     tag: Annotated[
         str | None,
-        Query(title="Filtro de Tags", description="Filtra todas as tarefas pela tag"),
+        Query(
+            title='Filtro de Tags',
+            description='Filtra todas as tarefas pela tag',
+        ),
     ] = None,
     titulo: Annotated[
         str | None,
         Query(
-            title="Filtro de Titulos",
-            description="Filtra todas tarefas através do titulo.",
+            title='Filtro de Titulos',
+            description='Filtra todas tarefas através do titulo.',
         ),
     ] = None,
     data_inicio: Annotated[
         date | None,
-        Query(description="Data inicial de criação, inclusive, no formato YYYY-MM-DD"),
+        Query(
+            description=(
+                'Data inicial de criação, inclusive, no formato YYYY-MM-DD'
+            )
+        ),
     ] = None,
     data_fim: Annotated[
         date | None,
-        Query(description="Data final de criação, inclusive, no formato YYYY-MM-DD"),
+        Query(
+            description=(
+                'Data final de criação, inclusive, no formato YYYY-MM-DD'
+            )
+        ),
     ] = None,
     ordenar_por: Annotated[
-        Literal["id", "titulo", "data_criacao", "data_atualizacao"],
-        Query(description="Campo usado para ordenar as tarefas"),
-    ] = "id",
+        Literal['id', 'titulo', 'data_criacao', 'data_atualizacao'],
+        Query(description='Campo usado para ordenar as tarefas'),
+    ] = 'id',
     ordem: Annotated[
-        Literal["asc", "desc"],
-        Query(description="Direção da ordenação: crescente ou decrescente"),
-    ] = "asc",
-    pagina: Annotated[int | None, Query(ge=1, description="Define o número da página")] = None,
+        Literal['asc', 'desc'],
+        Query(description='Direção da ordenação: crescente ou decrescente'),
+    ] = 'asc',
+    pagina: Annotated[
+        int | None, Query(ge=1, description='Define o número da página')
+    ] = None,
     limite: Annotated[
-        int | None, Query(ge=1, description="Define o limite de tarefas que serão exibidas")
+        int | None,
+        Query(
+            ge=1, description='Define o limite de tarefas que serão exibidas'
+        ),
     ] = None,
 ) -> list[TarefaSchemaBD] | dict:
 
@@ -85,7 +105,7 @@ def listar_tarefas(
     ):
         raise HTTPException(
             status_code=HTTPStatus.BAD_REQUEST,
-            detail="A data inicial não pode ser posterior à data final.",
+            detail='A data inicial não pode ser posterior à data final.',
         )
 
     paginada = pagina is not None or limite is not None
@@ -103,22 +123,21 @@ def listar_tarefas(
         and data_inicio is None
         and data_fim is None
     ):
-
         # Sem filtros: ordena todas as tarefas.
         tarefas_ordenadas_sem_filtros = sorted(
             listaDeTarefas,
             key=lambda tarefa: getattr(tarefa, ordenar_por),
-            reverse=(ordem == "desc"),
+            reverse=(ordem == 'desc'),
         )
 
         if not paginada:
             return tarefas_ordenadas_sem_filtros
 
         return {
-            "pagina": pagina,
-            "limite": limite,
-            "total": len(tarefas_ordenadas_sem_filtros),
-            "tarefas": tarefas_ordenadas_sem_filtros[inicio:fim],
+            'pagina': pagina,
+            'limite': limite,
+            'total': len(tarefas_ordenadas_sem_filtros),
+            'tarefas': tarefas_ordenadas_sem_filtros[inicio:fim],
         }
 
     tarefas_filtradas: list[TarefaSchemaBD] = []
@@ -150,17 +169,17 @@ def listar_tarefas(
     tarefas_ordenadas_com_filtros = sorted(
         tarefas_filtradas,
         key=lambda tarefa: getattr(tarefa, ordenar_por),
-        reverse=(ordem == "desc"),
+        reverse=(ordem == 'desc'),
     )
 
     if not paginada:
         return tarefas_ordenadas_com_filtros
 
     return {
-        "pagina": pagina,
-        "limite": limite,
-        "total": len(tarefas_ordenadas_com_filtros),
-        "tarefas": tarefas_ordenadas_com_filtros[inicio:fim],
+        'pagina': pagina,
+        'limite': limite,
+        'total': len(tarefas_ordenadas_com_filtros),
+        'tarefas': tarefas_ordenadas_com_filtros[inicio:fim],
     }
 
 
@@ -168,11 +187,14 @@ def listar_tarefas(
 
 
 @app.get(
-    "/tarefas/{id}",
+    '/tarefas/{id}',
     response_model=TarefaSchemaPublico,
     status_code=HTTPStatus.OK,
-    summary="Consultar tarefa por ID",
-    description="Consulta uma tarefa pelo seu UUID. Retorna 404 se a tarefa não existir.",
+    summary='Consultar tarefa por ID',
+    description=(
+        'Consulta uma tarefa pelo seu UUID. Retorna 404 se a tarefa não '
+        'existir.'
+    ),
 )
 def listar_tarefa_por_id(id: UUID):
     for tarefa in listaDeTarefas:
@@ -180,7 +202,8 @@ def listar_tarefa_por_id(id: UUID):
             return tarefa
 
     raise HTTPException(
-        status_code=HTTPStatus.NOT_FOUND, detail="A tarefa não foi encontrada..."
+        status_code=HTTPStatus.NOT_FOUND,
+        detail='A tarefa não foi encontrada...',
     )
 
 
@@ -188,11 +211,14 @@ def listar_tarefa_por_id(id: UUID):
 
 
 @app.post(
-    "/tarefas",
+    '/tarefas',
     response_model=TarefaSchemaPublico,
     status_code=HTTPStatus.CREATED,
-    summary="Criar tarefa",
-    description="Cria uma tarefa com título, descrição e tags. Gera automaticamente o ID e as datas e define a tarefa como pendente.",
+    summary='Criar tarefa',
+    description=(
+        'Cria uma tarefa com título, descrição e tags. Gera automaticamente o'
+        ' ID e as datas e define a tarefa como pendente.'
+    ),
 )
 def criar_tarefa(tarefa: TarefaSchema):
     nova_tarefa = TarefaSchemaBD(**tarefa.model_dump())
@@ -205,11 +231,15 @@ def criar_tarefa(tarefa: TarefaSchema):
 
 
 @app.put(
-    "/tarefas/{id}",
+    '/tarefas/{id}',
     response_model=TarefaSchemaPublico,
     status_code=HTTPStatus.OK,
-    summary="Atualizar tarefa",
-    description="Atualiza título, descrição, tags e situação de uma tarefa pelo UUID. Preserva a data de criação e renova a data de atualização. Retorna 404 se a tarefa não existir.",
+    summary='Atualizar tarefa',
+    description=(
+        'Atualiza título, descrição, tags e situação de uma tarefa pelo UUID.'
+        ' Preserva a data de criação e renova a data de atualização. Retorna '
+        '404 se a tarefa não existir.'
+    ),
 )
 def atualizar_tarefa(id: UUID, tarefa: TarefaSchemaAtualizado):
     for idx, t in enumerate(listaDeTarefas):
@@ -222,7 +252,7 @@ def atualizar_tarefa(id: UUID, tarefa: TarefaSchemaAtualizado):
             return tarefa_atualizada
 
     raise HTTPException(
-        status_code=HTTPStatus.NOT_FOUND, detail="A tarefa não foi encontrada."
+        status_code=HTTPStatus.NOT_FOUND, detail='A tarefa não foi encontrada.'
     )
 
 
@@ -230,10 +260,13 @@ def atualizar_tarefa(id: UUID, tarefa: TarefaSchemaAtualizado):
 
 
 @app.delete(
-    "/tarefas/{id}",
+    '/tarefas/{id}',
     status_code=HTTPStatus.NO_CONTENT,
-    summary="Excluir tarefa",
-    description="Exclui uma tarefa pelo seu UUID. Retorna 204 sem conteúdo em caso de sucesso ou 404 se a tarefa não existir.",
+    summary='Excluir tarefa',
+    description=(
+        'Exclui uma tarefa pelo seu UUID. Retorna 204 sem conteúdo em caso de'
+        ' sucesso ou 404 se a tarefa não existir.'
+    ),
 )
 def excluir_tarefa(id: UUID):
     for idx, t in enumerate(listaDeTarefas):
@@ -242,5 +275,5 @@ def excluir_tarefa(id: UUID):
             return
 
     raise HTTPException(
-        status_code=HTTPStatus.NOT_FOUND, detail="A tarefa não foi encontrada."
+        status_code=HTTPStatus.NOT_FOUND, detail='A tarefa não foi encontrada.'
     )
