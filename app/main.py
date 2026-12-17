@@ -1,9 +1,12 @@
 from fastapi import FastAPI
 
-from app.routers import tarefas
+from app.config.erros import registrar_tratadores
+from app.routers import tarefas, usuarios
 
 app = FastAPI()
 app.include_router(tarefas.router)
+app.include_router(usuarios.router)
+registrar_tratadores(app)
 
 
 # Boas-vindas: não recebe parâmetros e não tem erros previstos.

@@ -182,3 +182,13 @@ def engine():
 def session(engine):
     with Session(engine) as session:
         yield session
+
+
+@pytest.fixture
+def dados_usuario():
+    return {'email': 'ana@exemplo.com', 'senha': 'senha-da-ana'}
+
+
+@pytest.fixture
+def usuario(client, dados_usuario):
+    return client.post('/usuarios/', json=dados_usuario).json()
