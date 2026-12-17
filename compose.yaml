@@ -1,0 +1,24 @@
+name: todolist-api
+
+services:
+  banco:
+    image: postgres:18
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER:?defina POSTGRES_USER no .env}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?defina POSTGRES_PASSWORD no .env}
+      POSTGRES_DB: ${POSTGRES_DB:?defina POSTGRES_DB no .env}
+    ports:
+      # Só a própria máquina acessa. A 5433 evita conflito com um PostgreSQL
+      # já instalado na 5432.
+      - '127.0.0.1:5433:5432'
+    volumes:
+      # Os dados ficam no volume e sobrevivem a `docker compose down`.
+      - postgres_data:/var/lib/postgresql
+    healthcheck:
+      test: ['CMD-SHELL', 'pg_isready -U $${POSTGRES_USER} -d $${POSTGRES_DB}']
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+volumes:
+  postgres_data:
