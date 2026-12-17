@@ -1,8 +1,11 @@
+from datetime import datetime
+
 import pytest
 from fastapi.testclient import TestClient
 
 from app.database.repositorio import listaDeTarefas
 from app.main import app
+from app.schemas.tarefa import TarefaSchemaBD
 
 
 @pytest.fixture(autouse=True)
@@ -117,3 +120,16 @@ def tarefas_para_filtros(client, tarefas_criadas):
     tarefas_criadas[1] = response.json()
 
     return tarefas_criadas
+
+
+# Tarefas com datas fixas, para os testes não dependerem do dia da execução.
+# O dia final usa 23:59 para provar que o período é inclusivo.
+@pytest.fixture
+def tarefas_datadas():
+    for dia, hora in [(10, 0), (20, 23), (30, 12)]:
+        listaDeTarefas.append(
+            TarefaSchemaBD(
+                titulo=f'Tarefa do dia {dia}',
+                data_criacao=datetime(2025, 1, dia, hora, 59),
+            )
+        )
