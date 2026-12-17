@@ -1,19 +1,26 @@
-from datetime import UTC, datetime, timedelta
-from itertools import count
+import asyncio
+import sys
+from datetime import UTC, datetime
 from uuid import UUID
 
 import factory
 import pytest
 from fastapi.testclient import TestClient
-from sqlalchemy import event
 from sqlalchemy.ext.asyncio import AsyncSession, create_async_engine
-from sqlalchemy.pool import StaticPool
+from sqlalchemy.pool import NullPool
+from testcontainers.community.postgres import PostgresContainer
 
 from app.config.settings import get_settings
 from app.database.session import get_db
 from app.main import app
 from app.models import Base, Tarefa, Usuario
 from app.security import get_password_hash
+
+# No Windows, o driver assíncrono do PostgreSQL só funciona com o
+# SelectorEventLoop. A política vale para todos os loops dos testes: os do
+# pytest-asyncio e o do TestClient.
+if sys.platform == 'win32':
+    asyncio.set_event_loop_policy(asyncio.WindowsSelectorEventLoopPolicy())
 
 
 # Gera usuários com e-mails diferentes a cada chamada.
@@ -25,34 +32,10 @@ class UsuarioFactory(factory.Factory):
     senha_hash = 'sem-login'
 
 
-# Datas previsíveis e sempre crescentes: o relógio do SQLite só tem precisão
-# de segundo, o que deixaria a ordenação por data instável.
-@pytest.fixture(autouse=True)
-def relogio():
-    instantes = (
-        datetime(2026, 1, 1, tzinfo=UTC) + timedelta(seconds=n)
-        for n in count()
-    )
-
-    def ao_inserir(_mapper, _conexao, tarefa):
-        agora = next(instantes)
-        tarefa.data_criacao = tarefa.data_criacao or agora
-        tarefa.data_atualizacao = tarefa.data_atualizacao or agora
-
-    def ao_atualizar(_mapper, _conexao, tarefa):
-        tarefa.data_atualizacao = next(instantes)
-
-    event.listen(Tarefa, 'before_insert', ao_inserir)
-    event.listen(Tarefa, 'before_update', ao_atualizar)
-    yield
-    event.remove(Tarefa, 'before_insert', ao_inserir)
-    event.remove(Tarefa, 'before_update', ao_atualizar)
-
-
 # Configuração própria dos testes: eles não dependem do .env de ninguém.
 @pytest.fixture(autouse=True)
 def ambiente(monkeypatch):
-    monkeypatch.setenv('DATABASE_URL', 'sqlite://')
+    monkeypatch.setenv('DATABASE_URL', 'postgresql+psycopg://nao-usado')
     monkeypatch.setenv('SECRET_KEY', 'chave-usada-somente-nos-testes-123456')
     monkeypatch.setenv('ALGORITHM', 'HS256')
     monkeypatch.setenv('ACCESS_TOKEN_EXPIRE_MINUTES', '30')
@@ -61,9 +44,9 @@ def ambiente(monkeypatch):
     get_settings.cache_clear()
 
 
-# A API dos testes usa o banco em memória no lugar do PostgreSQL.
+# A API dos testes usa o PostgreSQL do contêiner.
 @pytest.fixture
-def client(engine):
+def client(engine, tabelas):
     async def get_db_de_teste():
         async with AsyncSession(engine, expire_on_commit=False) as session:
             yield session
@@ -186,30 +169,35 @@ async def tarefas_datadas(session, usuario):
     await session.commit()
 
 
-# Banco em memória, novo e vazio a cada teste.
-@pytest.fixture
-async def engine():
-    engine = create_async_engine(
-        'sqlite+aiosqlite://',
-        connect_args={'check_same_thread': False},
-        poolclass=StaticPool,
+# Um único contêiner para toda a execução, apagado ao final. Não tem relação
+# com o banco de desenvolvimento.
+@pytest.fixture(scope='session')
+def postgres():
+    with PostgresContainer('postgres:18', driver='psycopg') as container:
+        yield container
+
+
+# NullPool: cada teste tem o seu event loop, e uma conexão não pode passar de
+# um loop para outro.
+@pytest.fixture(scope='session')
+def engine(postgres):
+    return create_async_engine(
+        postgres.get_connection_url(), poolclass=NullPool
     )
 
-    # O SQLite só respeita chaves estrangeiras se isto for ligado.
-    @event.listens_for(engine.sync_engine, 'connect')
-    def ligar_chaves_estrangeiras(conexao, _registro):
-        cursor = conexao.cursor()
-        cursor.execute('PRAGMA foreign_keys=ON')
-        cursor.close()
 
+# Tabelas criadas e removidas a cada teste: todos começam com o banco vazio.
+@pytest.fixture
+async def tabelas(engine):
     async with engine.begin() as conexao:
         await conexao.run_sync(Base.metadata.create_all)
-    yield engine
-    await engine.dispose()
+    yield
+    async with engine.begin() as conexao:
+        await conexao.run_sync(Base.metadata.drop_all)
 
 
 @pytest.fixture
-async def session(engine):
+async def session(engine, tabelas):
     async with AsyncSession(engine, expire_on_commit=False) as session:
         yield session
 

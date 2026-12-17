@@ -97,6 +97,8 @@ As tarefas são gravadas no PostgreSQL e continuam disponíveis depois de reinic
 | `uv run task format` | Corrige os avisos automáticos e formata o código |
 | `uv run task test` | Roda o lint e os testes e gera a cobertura em `htmlcov/` |
 
+Os testes usam um PostgreSQL temporário, criado pelo testcontainers: **o Docker precisa estar aberto**.
+
 ## Rotas
 
 | Método | Caminho | Operação | Status de sucesso |
