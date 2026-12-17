@@ -30,19 +30,20 @@ def test_cadastro_com_email_repetido(client, usuario, dados_usuario, email):
     assert response.status_code == HTTPStatus.CONFLICT
 
 
-def test_listagem_nao_expoe_senha(client, usuario):
-    response = client.get('/usuarios/')
+def test_listagem_nao_expoe_senha(client, usuario, cabecalho):
+    response = client.get('/usuarios/', headers=cabecalho)
 
     assert response.status_code == HTTPStatus.OK
     assert response.json() == [usuario]
 
 
-def test_atualizacao_refaz_o_hash(client, usuario, session):
+def test_atualizacao_refaz_o_hash(client, usuario, session, cabecalho):
     antes = session.scalar(select(Usuario.senha_hash))
 
     response = client.put(
         f'/usuarios/{usuario["id"]}',
         json={'email': 'nova@exemplo.com', 'senha': 'outra-senha-123'},
+        headers=cabecalho,
     )
     session.expire_all()
     depois = session.scalar(select(Usuario.senha_hash))
@@ -53,32 +54,51 @@ def test_atualizacao_refaz_o_hash(client, usuario, session):
     assert depois != antes
 
 
-def test_atualizacao_com_email_de_outra_conta(client, usuario):
-    dados = {'email': 'bia@exemplo.com', 'senha': 'senha-da-bia'}
-    bia = client.post('/usuarios/', json=dados).json()
+def test_atualizacao_com_email_de_outra_conta(
+    client, usuario, outra_conta, cabecalho
+):
 
     response = client.put(
-        f'/usuarios/{bia["id"]}',
-        json=dados | {'email': usuario['email']},
+        f'/usuarios/{usuario["id"]}',
+        json={'email': outra_conta['email'], 'senha': 'senha-nova-123'},
+        headers=cabecalho,
     )
 
     assert response.status_code == HTTPStatus.CONFLICT
 
 
-def test_remocao(client, usuario):
-    response = client.delete(f'/usuarios/{usuario["id"]}')
+def test_remocao(client, usuario, cabecalho, session):
+    response = client.delete(f'/usuarios/{usuario["id"]}', headers=cabecalho)
 
     assert response.status_code == HTTPStatus.NO_CONTENT
-    assert client.get('/usuarios/').json() == []
+    assert session.scalar(select(Usuario)) is None
 
 
-def test_usuario_inexistente(client, dados_usuario):
-    url = '/usuarios/00000000-0000-0000-0000-000000000000'
+@pytest.mark.parametrize('metodo', ['put', 'delete'])
+def test_nao_altera_conta_de_outro(
+    client, outra_conta, cabecalho, dados_usuario, metodo
+):
+    corpo = {'json': dados_usuario} if metodo == 'put' else {}
 
-    assert client.delete(url).status_code == HTTPStatus.NOT_FOUND
-    assert client.put(url, json=dados_usuario).status_code == (
-        HTTPStatus.NOT_FOUND
+    response = client.request(
+        metodo, f'/usuarios/{outra_conta["id"]}', headers=cabecalho, **corpo
     )
+
+    assert response.status_code == HTTPStatus.FORBIDDEN
+
+
+@pytest.mark.parametrize(
+    ('metodo', 'url'),
+    [
+        ('get', '/usuarios/'),
+        ('put', '/usuarios/00000000-0000-0000-0000-000000000000'),
+        ('delete', '/usuarios/00000000-0000-0000-0000-000000000000'),
+    ],
+)
+def test_rotas_protegidas_sem_token(client, metodo, url):
+    response = client.request(metodo, url)
+
+    assert response.status_code == HTTPStatus.UNAUTHORIZED
 
 
 @pytest.mark.parametrize(
