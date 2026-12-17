@@ -22,32 +22,38 @@ def client():
 @pytest.fixture
 def dados_tarefa():
     return {
-        "titulo": "Estudar programação para internet II",
-        "descricao": "Revisar e praticar os ensinamentos sobre programação para internet II",
-        "tags": ["python", "fastapi"],
+        'titulo': 'Estudar programação para internet II',
+        'descricao': (
+            'Revisar e praticar os ensinamentos sobre programação para '
+            'internet II'
+        ),
+        'tags': ['python', 'fastapi'],
     }
 
 
 @pytest.fixture
 def dados_tarefa_tags():
     return {
-        "titulo": "Estudar programação para internet II",
-        "descricao": "Revisar e praticar os ensinamentos sobre programação para internet II",
-        "tags": [
-            "python",
-            "fastapi",
-            "pytest",
-            "ruff",
-            "prática",
-            "backend",
-            "revisão",
+        'titulo': 'Estudar programação para internet II',
+        'descricao': (
+            'Revisar e praticar os ensinamentos sobre programação para '
+            'internet II'
+        ),
+        'tags': [
+            'python',
+            'fastapi',
+            'pytest',
+            'ruff',
+            'prática',
+            'backend',
+            'revisão',
         ],
     }
 
 
 @pytest.fixture
 def tarefa_criada(client, dados_tarefa):
-    response = client.post("/tarefas", json=dados_tarefa)
+    response = client.post('/tarefas', json=dados_tarefa)
 
     return response
 
@@ -55,10 +61,10 @@ def tarefa_criada(client, dados_tarefa):
 @pytest.fixture
 def dados_atualizacao():
     return {
-        "titulo": "Estudar testes com Pytest",
-        "descricao": "Praticar os testes de atualização da API",
-        "tags": ["python", "pytest", "atualização"],
-        "concluida": True,
+        'titulo': 'Estudar testes com Pytest',
+        'descricao': 'Praticar os testes de atualização da API',
+        'tags': ['python', 'pytest', 'atualização'],
+        'concluida': True,
     }
 
 
@@ -66,19 +72,19 @@ def dados_atualizacao():
 def dados_varias_tarefas():
     return [
         {
-            "titulo": "Estudar Python avançado",
-            "descricao": "Praticar os recursos da linguagem Python",
-            "tags": ["python", "backend"],
+            'titulo': 'Estudar Python avançado',
+            'descricao': 'Praticar os recursos da linguagem Python',
+            'tags': ['python', 'backend'],
         },
         {
-            "titulo": "Revisar documentação FastAPI",
-            "descricao": "Ler a documentação oficial do FastAPI",
-            "tags": ["python", "fastapi"],
+            'titulo': 'Revisar documentação FastAPI',
+            'descricao': 'Ler a documentação oficial do FastAPI',
+            'tags': ['python', 'fastapi'],
         },
         {
-            "titulo": "Organizar atividades pessoais",
-            "descricao": "Organizar as atividades da semana",
-            "tags": ["pessoal", "organização", "python"],
+            'titulo': 'Organizar atividades pessoais',
+            'descricao': 'Organizar as atividades da semana',
+            'tags': ['pessoal', 'organização', 'python'],
         },
     ]
 
@@ -88,7 +94,7 @@ def tarefas_criadas(client, dados_varias_tarefas):
     tarefas = []
 
     for dados in dados_varias_tarefas:
-        response = client.post("/tarefas", json=dados)
+        response = client.post('/tarefas', json=dados)
         tarefas.append(response.json())
 
     return tarefas
@@ -99,12 +105,12 @@ def tarefas_para_filtros(client, tarefas_criadas):
     tarefa = tarefas_criadas[1]
 
     response = client.put(
-        f"/tarefas/{tarefa['id']}",
+        f'/tarefas/{tarefa["id"]}',
         json={
-            "titulo": tarefa["titulo"],
-            "descricao": tarefa["descricao"],
-            "tags": tarefa["tags"],
-            "concluida": True,
+            'titulo': tarefa['titulo'],
+            'descricao': tarefa['descricao'],
+            'tags': tarefa['tags'],
+            'concluida': True,
         },
     )
 
