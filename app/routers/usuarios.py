@@ -25,8 +25,8 @@ router = APIRouter(prefix='/usuarios', tags=['usuarios'])
     summary='Cadastrar usuário',
     description='Cria uma conta. A senha é guardada apenas como hash.',
 )
-def criar_usuario(session: SessionDep, usuario: UsuarioSchema):
-    return usuario_controller.criar(session, usuario)
+async def criar_usuario(session: SessionDep, usuario: UsuarioSchema):
+    return await usuario_controller.criar(session, usuario)
 
 
 # Lista os usuários. Exige token. Aceita pagina e limite (até 100) na query.
@@ -39,10 +39,10 @@ def criar_usuario(session: SessionDep, usuario: UsuarioSchema):
     dependencies=[Depends(get_current_user)],
     description='Lista os usuários cadastrados, sem dados de senha.',
 )
-def listar_usuarios(
+async def listar_usuarios(
     session: SessionDep, paginacao: Annotated[PaginacaoUsuarios, Query()]
 ):
-    return usuario_controller.listar(session, paginacao)
+    return await usuario_controller.listar(session, paginacao)
 
 
 # Substitui e-mail e senha da própria conta. Exige token e recebe o UUID no
@@ -54,13 +54,15 @@ def listar_usuarios(
     summary='Atualizar usuário',
     description='Atualiza o e-mail e a senha de um usuário.',
 )
-def atualizar_usuario(
+async def atualizar_usuario(
     session: SessionDep,
     usuario_atual: CurrentUser,
     id: UUID,
     usuario: UsuarioSchema,
 ):
-    return usuario_controller.atualizar(session, usuario_atual, id, usuario)
+    return await usuario_controller.atualizar(
+        session, usuario_atual, id, usuario
+    )
 
 
 # Remove a própria conta. Exige token, recebe o UUID no caminho e não devolve
@@ -71,5 +73,7 @@ def atualizar_usuario(
     summary='Remover usuário',
     description='Remove a conta do usuário.',
 )
-def remover_usuario(session: SessionDep, usuario_atual: CurrentUser, id: UUID):
-    usuario_controller.remover(session, usuario_atual, id)
+async def remover_usuario(
+    session: SessionDep, usuario_atual: CurrentUser, id: UUID
+):
+    await usuario_controller.remover(session, usuario_atual, id)

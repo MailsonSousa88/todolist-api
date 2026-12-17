@@ -72,6 +72,12 @@ uv run task run
 
 Não é necessário ativar o ambiente virtual manualmente ao usar `uv run`.
 
+No Windows, o driver assíncrono do PostgreSQL exige o `SelectorEventLoop`. O `task run` já o usa; para rodar sem recarga automática, use:
+
+```powershell
+uv run uvicorn app.main:app --loop asyncio:SelectorEventLoop
+```
+
 Com o servidor em execução, acesse:
 
 | Endereço | Finalidade |

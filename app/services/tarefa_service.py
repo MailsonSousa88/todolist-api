@@ -2,7 +2,7 @@ from datetime import UTC, datetime, time
 from uuid import UUID
 
 from sqlalchemy import func, select
-from sqlalchemy.orm import Session
+from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.models import Tarefa, TarefaTag, Usuario
 from app.schemas.tarefa import (
@@ -13,10 +13,13 @@ from app.schemas.tarefa import (
 from app.services.exceptions import PeriodoInvalido, TarefaNaoEncontrada
 
 
-def criar(session: Session, usuario: Usuario, dados: TarefaSchema) -> Tarefa:
+async def criar(
+    session: AsyncSession, usuario: Usuario, dados: TarefaSchema
+) -> Tarefa:
     tarefa = Tarefa(**dados.model_dump(), usuario_id=usuario.id)
     session.add(tarefa)
-    session.commit()
+    await session.commit()
+    await session.refresh(tarefa)
     return tarefa
 
 
@@ -25,9 +28,9 @@ def _do_usuario(usuario: Usuario):
     return select(Tarefa).where(Tarefa.usuario_id == usuario.id)
 
 
-def buscar(session: Session, usuario: Usuario, id: UUID) -> Tarefa:
+async def buscar(session: AsyncSession, usuario: Usuario, id: UUID) -> Tarefa:
     # A tarefa de outro usuário é tratada como inexistente.
-    tarefa = session.scalar(_do_usuario(usuario).where(Tarefa.id == id))
+    tarefa = await session.scalar(_do_usuario(usuario).where(Tarefa.id == id))
     if tarefa is None:
         raise TarefaNaoEncontrada
     return tarefa
@@ -55,8 +58,8 @@ def _aplicar_filtros(consulta, filtro: FiltroTarefa):
     return consulta
 
 
-def listar(
-    session: Session, usuario: Usuario, filtro: FiltroTarefa
+async def listar(
+    session: AsyncSession, usuario: Usuario, filtro: FiltroTarefa
 ) -> list[Tarefa] | dict:
     inicio, fim = filtro.data_inicio, filtro.data_fim
     if inicio and fim and inicio > fim:
@@ -71,14 +74,14 @@ def listar(
 
     # A paginação é opcional: só existe se um dos dois for informado.
     if filtro.pagina is None and filtro.limite is None:
-        return list(session.scalars(ordenada))
+        return list(await session.scalars(ordenada))
 
     pagina = filtro.pagina or 1
     limite = filtro.limite or 5
-    total = session.scalar(
+    total = await session.scalar(
         select(func.count()).select_from(consulta.subquery())
     )
-    tarefas = session.scalars(
+    tarefas = await session.scalars(
         ordenada.offset((pagina - 1) * limite).limit(limite)
     )
     return {
@@ -89,27 +92,29 @@ def listar(
     }
 
 
-def atualizar(
-    session: Session,
+async def atualizar(
+    session: AsyncSession,
     usuario: Usuario,
     id: UUID,
     dados: TarefaSchemaAtualizado,
 ) -> Tarefa:
-    tarefa = buscar(session, usuario, id)
+    tarefa = await buscar(session, usuario, id)
     tarefa.titulo = dados.titulo
     tarefa.descricao = dados.descricao
     tarefa.concluida = dados.concluida
     # Apaga as tags antigas antes de gravar as novas: elas reusam as mesmas
     # chaves (tarefa_id, posicao).
     tarefa.tags.clear()
-    session.flush()
+    await session.flush()
     tarefa.tags.extend(dados.tags)
     # Definida aqui porque mudar só as tags não dispara o onupdate.
     tarefa.data_atualizacao = func.now()
-    session.commit()
+    await session.commit()
+    # A data foi calculada pelo banco: é preciso lê-la de volta.
+    await session.refresh(tarefa)
     return tarefa
 
 
-def excluir(session: Session, usuario: Usuario, id: UUID) -> None:
-    session.delete(buscar(session, usuario, id))
-    session.commit()
+async def excluir(session: AsyncSession, usuario: Usuario, id: UUID) -> None:
+    await session.delete(await buscar(session, usuario, id))
+    await session.commit()

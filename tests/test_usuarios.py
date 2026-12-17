@@ -14,10 +14,10 @@ def test_cadastro(client, dados_usuario):
     assert response.json()['email'] == dados_usuario['email']
 
 
-def test_senha_gravada_como_hash_argon2(
+async def test_senha_gravada_como_hash_argon2(
     client, usuario, session, dados_usuario
 ):
-    gravado = session.scalar(select(Usuario))
+    gravado = await session.scalar(select(Usuario))
 
     assert gravado.senha_hash.startswith('$argon2id$')
     assert dados_usuario['senha'] not in gravado.senha_hash
@@ -37,8 +37,8 @@ def test_listagem_nao_expoe_senha(client, usuario, cabecalho):
     assert response.json() == [usuario]
 
 
-def test_atualizacao_refaz_o_hash(client, usuario, session, cabecalho):
-    antes = session.scalar(select(Usuario.senha_hash))
+async def test_atualizacao_refaz_o_hash(client, usuario, session, cabecalho):
+    antes = await session.scalar(select(Usuario.senha_hash))
 
     response = client.put(
         f'/usuarios/{usuario["id"]}',
@@ -46,7 +46,7 @@ def test_atualizacao_refaz_o_hash(client, usuario, session, cabecalho):
         headers=cabecalho,
     )
     session.expire_all()
-    depois = session.scalar(select(Usuario.senha_hash))
+    depois = await session.scalar(select(Usuario.senha_hash))
 
     assert response.status_code == HTTPStatus.OK
     assert response.json()['email'] == 'nova@exemplo.com'
@@ -67,11 +67,11 @@ def test_atualizacao_com_email_de_outra_conta(
     assert response.status_code == HTTPStatus.CONFLICT
 
 
-def test_remocao(client, usuario, cabecalho, session):
+async def test_remocao(client, usuario, cabecalho, session):
     response = client.delete(f'/usuarios/{usuario["id"]}', headers=cabecalho)
 
     assert response.status_code == HTTPStatus.NO_CONTENT
-    assert session.scalar(select(Usuario)) is None
+    assert await session.scalar(select(Usuario)) is None
 
 
 @pytest.mark.parametrize('metodo', ['put', 'delete'])

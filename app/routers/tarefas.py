@@ -34,12 +34,12 @@ router = APIRouter(prefix='/tarefas', tags=['tarefas'])
         'criação, além de ordenação e paginação opcional.'
     ),
 )
-def listar_tarefas(
+async def listar_tarefas(
     session: SessionDep,
     usuario: CurrentUser,
     filtro: Annotated[FiltroTarefa, Query()],
 ):
-    return tarefa_controller.listar(session, usuario, filtro)
+    return await tarefa_controller.listar(session, usuario, filtro)
 
 
 # Consulta uma tarefa. Recebe o UUID no caminho.
@@ -55,8 +55,10 @@ def listar_tarefas(
         'existir.'
     ),
 )
-def listar_tarefa_por_id(session: SessionDep, usuario: CurrentUser, id: UUID):
-    return tarefa_controller.buscar(session, usuario, id)
+async def listar_tarefa_por_id(
+    session: SessionDep, usuario: CurrentUser, id: UUID
+):
+    return await tarefa_controller.buscar(session, usuario, id)
 
 
 # Cria uma tarefa. Recebe titulo, descricao e tags no corpo.
@@ -71,10 +73,10 @@ def listar_tarefa_por_id(session: SessionDep, usuario: CurrentUser, id: UUID):
         ' ID e as datas e define a tarefa como pendente.'
     ),
 )
-def criar_tarefa(
+async def criar_tarefa(
     session: SessionDep, usuario: CurrentUser, tarefa: TarefaSchema
 ):
-    return tarefa_controller.criar(session, usuario, tarefa)
+    return await tarefa_controller.criar(session, usuario, tarefa)
 
 
 # Substitui uma tarefa. Recebe o UUID no caminho e titulo, descricao, tags e
@@ -91,13 +93,13 @@ def criar_tarefa(
         '404 se a tarefa não existir.'
     ),
 )
-def atualizar_tarefa(
+async def atualizar_tarefa(
     session: SessionDep,
     usuario: CurrentUser,
     id: UUID,
     tarefa: TarefaSchemaAtualizado,
 ):
-    return tarefa_controller.atualizar(session, usuario, id, tarefa)
+    return await tarefa_controller.atualizar(session, usuario, id, tarefa)
 
 
 # Exclui uma tarefa. Recebe o UUID no caminho e não devolve corpo.
@@ -112,5 +114,5 @@ def atualizar_tarefa(
         ' sucesso ou 404 se a tarefa não existir.'
     ),
 )
-def excluir_tarefa(session: SessionDep, usuario: CurrentUser, id: UUID):
-    tarefa_controller.excluir(session, usuario, id)
+async def excluir_tarefa(session: SessionDep, usuario: CurrentUser, id: UUID):
+    await tarefa_controller.excluir(session, usuario, id)

@@ -55,20 +55,20 @@ def test_listagem_e_total_so_do_usuario_atual(
         assert corpo == []
 
 
-def test_remover_usuario_remove_as_tarefas(
+async def test_remover_usuario_remove_as_tarefas(
     client, autenticado, tarefa_criada, usuario, session
 ):
     client.delete(f'/usuarios/{usuario["id"]}')
 
-    assert session.scalar(select(func.count()).select_from(Tarefa)) == 0
+    assert await session.scalar(select(func.count()).select_from(Tarefa)) == 0
 
 
-def test_tarefa_sem_dono_fica_no_banco_e_fora_da_api(
+async def test_tarefa_sem_dono_fica_no_banco_e_fora_da_api(
     client, autenticado, session
 ):
     tarefa = Tarefa(titulo='Tarefa de antes dos usuarios')
     session.add(tarefa)
-    session.commit()
+    await session.commit()
 
     assert client.get('/tarefas/').json() == []
     assert client.get(f'/tarefas/{tarefa.id}').status_code == (
