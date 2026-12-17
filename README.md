@@ -65,7 +65,7 @@ Com o servidor em execução, acesse:
 | [Swagger UI](http://127.0.0.1:8000/docs) | Documentação e execução de requisições com **Try it out** |
 | [ReDoc](http://127.0.0.1:8000/redoc) | Consulta da documentação |
 
-As tarefas são armazenadas em uma lista em memória. Reiniciar o servidor, inclusive pela recarga automática após alterações no código, apaga os dados cadastrados.
+As tarefas são gravadas no PostgreSQL e continuam disponíveis depois de reiniciar o servidor. As datas são registradas e filtradas em UTC.
 
 ## Comandos do projeto
 
@@ -87,7 +87,7 @@ As tarefas são armazenadas em uma lista em memória. Reiniciar o servidor, incl
 | PUT | `/tarefas/{id}` | Atualizar uma tarefa | 200 |
 | DELETE | `/tarefas/{id}` | Excluir uma tarefa, sem corpo na resposta | 204 |
 
-Nas rotas com `{id}`, utilize o UUID retornado ao criar ou listar uma tarefa. Um UUID válido que não existe na lista gera `404`. Dados que não atendem ao schema, como um ID malformado ou um título curto demais, geram `422`.
+Nas rotas com `{id}`, utilize o UUID retornado ao criar ou listar uma tarefa. Um UUID válido que não existe no banco gera `404`. Dados que não atendem ao schema, como um ID malformado ou um título curto demais, geram `422`.
 
 ## Criar uma tarefa
 
@@ -104,8 +104,8 @@ Envie um JSON para `POST /tarefas/`:
 | Campo | Obrigatório | Regra |
 | --- | --- | --- |
 | `titulo` | Sim | Texto com 10 a 80 caracteres |
-| `descricao` | Não | Texto ou `null`; padrão `null` |
-| `tags` | Não | Lista de strings; padrão `[]` |
+| `descricao` | Não | Texto de até 2000 caracteres ou `null`; padrão `null` |
+| `tags` | Não | Até 20 strings de no máximo 50 caracteres; padrão `[]` |
 
 O servidor gera o `id` como UUID, define `concluida` como `false` e preenche `data_criacao` e `data_atualizacao` automaticamente. As datas são geradas separadamente e podem diferir em microssegundos na criação.
 
@@ -163,6 +163,8 @@ Quando combinados com `&`, todos os filtros informados precisam ser atendidos. A
 | [app/controllers/](app/controllers) | Acionam os services e traduzem erros para HTTP |
 | [app/services/](app/services) | Regras de negócio |
 | [app/schemas/](app/schemas) | Entrada e saída da API |
-| [app/database/](app/database) | Armazenamento das tarefas |
+| [app/database/](app/database) | Conexão, sessão e classe base dos models |
+| [app/models/](app/models) | Tabelas do banco |
+| [migrations/](migrations) | Versões do esquema do banco (Alembic) |
 | [tests/](tests) | Testes automatizados |
 | [pyproject.toml](pyproject.toml) | Dependências e configuração das ferramentas |

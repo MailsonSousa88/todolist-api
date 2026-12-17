@@ -1,77 +1,104 @@
+from datetime import UTC, datetime, time
 from uuid import UUID
 
-from app.database.repositorio import listaDeTarefas
+from sqlalchemy import func, select
+from sqlalchemy.orm import Session
+
+from app.models import Tarefa, TarefaTag
 from app.schemas.tarefa import (
     FiltroTarefa,
     TarefaSchema,
     TarefaSchemaAtualizado,
-    TarefaSchemaBD,
 )
 from app.services.exceptions import PeriodoInvalido, TarefaNaoEncontrada
 
 
-def criar(dados: TarefaSchema) -> TarefaSchemaBD:
-    tarefa = TarefaSchemaBD(**dados.model_dump())
-    listaDeTarefas.append(tarefa)
+def criar(session: Session, dados: TarefaSchema) -> Tarefa:
+    tarefa = Tarefa(**dados.model_dump())
+    session.add(tarefa)
+    session.commit()
     return tarefa
 
 
-def buscar(id: UUID) -> TarefaSchemaBD:
-    for tarefa in listaDeTarefas:
-        if tarefa.id == id:
-            return tarefa
-    raise TarefaNaoEncontrada
+def buscar(session: Session, id: UUID) -> Tarefa:
+    tarefa = session.get(Tarefa, id)
+    if tarefa is None:
+        raise TarefaNaoEncontrada
+    return tarefa
 
 
-def listar(filtro: FiltroTarefa) -> list[TarefaSchemaBD] | dict:
-    inicio_periodo, fim_periodo = filtro.data_inicio, filtro.data_fim
-    if inicio_periodo and fim_periodo and inicio_periodo > fim_periodo:
+def _aplicar_filtros(consulta, filtro: FiltroTarefa):
+    if filtro.concluida is not None:
+        consulta = consulta.where(Tarefa.concluida == filtro.concluida)
+    if filtro.tag is not None:
+        consulta = consulta.where(
+            Tarefa.itens_tag.any(TarefaTag.tag == filtro.tag)
+        )
+    if filtro.titulo is not None:
+        # autoescape faz % e _ serem procurados como texto comum.
+        consulta = consulta.where(
+            Tarefa.titulo.icontains(filtro.titulo, autoescape=True)
+        )
+    # O período é interpretado em UTC, e os dois dias são inclusivos.
+    if filtro.data_inicio is not None:
+        inicio = datetime.combine(filtro.data_inicio, time.min, UTC)
+        consulta = consulta.where(Tarefa.data_criacao >= inicio)
+    if filtro.data_fim is not None:
+        fim = datetime.combine(filtro.data_fim, time.max, UTC)
+        consulta = consulta.where(Tarefa.data_criacao <= fim)
+    return consulta
+
+
+def listar(session: Session, filtro: FiltroTarefa) -> list[Tarefa] | dict:
+    inicio, fim = filtro.data_inicio, filtro.data_fim
+    if inicio and fim and inicio > fim:
         raise PeriodoInvalido
 
-    def atende_aos_filtros(tarefa: TarefaSchemaBD) -> bool:
-        # Só a data é comparada, para incluir todos os horários do dia final.
-        criada_em = tarefa.data_criacao.date()
-        return (
-            (filtro.concluida is None or tarefa.concluida == filtro.concluida)
-            and (filtro.tag is None or filtro.tag in tarefa.tags)
-            and (
-                filtro.titulo is None
-                or filtro.titulo.lower() in tarefa.titulo.lower()
-            )
-            and (inicio_periodo is None or criada_em >= inicio_periodo)
-            and (fim_periodo is None or criada_em <= fim_periodo)
-        )
+    consulta = _aplicar_filtros(select(Tarefa), filtro)
 
-    tarefas = sorted(
-        filter(atende_aos_filtros, listaDeTarefas),
-        key=lambda tarefa: getattr(tarefa, filtro.ordenar_por),
-        reverse=filtro.ordem == 'desc',
-    )
+    coluna = getattr(Tarefa, filtro.ordenar_por)
+    direcao = coluna.desc() if filtro.ordem == 'desc' else coluna.asc()
+    # O id desempata, para a paginação não repetir nem pular tarefas.
+    ordenada = consulta.order_by(direcao, Tarefa.id)
 
     # A paginação é opcional: só existe se um dos dois for informado.
     if filtro.pagina is None and filtro.limite is None:
-        return tarefas
+        return list(session.scalars(ordenada))
 
     pagina = filtro.pagina or 1
     limite = filtro.limite or 5
-    inicio = (pagina - 1) * limite
+    total = session.scalar(
+        select(func.count()).select_from(consulta.subquery())
+    )
+    tarefas = session.scalars(
+        ordenada.offset((pagina - 1) * limite).limit(limite)
+    )
     return {
         'pagina': pagina,
         'limite': limite,
-        'total': len(tarefas),
-        'tarefas': tarefas[inicio : inicio + limite],
+        'total': total,
+        'tarefas': list(tarefas),
     }
 
 
-def atualizar(id: UUID, dados: TarefaSchemaAtualizado) -> TarefaSchemaBD:
-    atual = buscar(id)
-    # A data de criação é preservada; a de atualização é renovada.
-    tarefa = TarefaSchemaBD(
-        id=id, data_criacao=atual.data_criacao, **dados.model_dump()
-    )
-    listaDeTarefas[listaDeTarefas.index(atual)] = tarefa
+def atualizar(
+    session: Session, id: UUID, dados: TarefaSchemaAtualizado
+) -> Tarefa:
+    tarefa = buscar(session, id)
+    tarefa.titulo = dados.titulo
+    tarefa.descricao = dados.descricao
+    tarefa.concluida = dados.concluida
+    # Apaga as tags antigas antes de gravar as novas: elas reusam as mesmas
+    # chaves (tarefa_id, posicao).
+    tarefa.tags.clear()
+    session.flush()
+    tarefa.tags.extend(dados.tags)
+    # Definida aqui porque mudar só as tags não dispara o onupdate.
+    tarefa.data_atualizacao = func.now()
+    session.commit()
     return tarefa
 
 
-def excluir(id: UUID) -> None:
-    listaDeTarefas.remove(buscar(id))
+def excluir(session: Session, id: UUID) -> None:
+    session.delete(buscar(session, id))
+    session.commit()

@@ -6,6 +6,7 @@ from uuid import UUID
 from fastapi import APIRouter, Query
 
 from app.controllers import tarefa_controller
+from app.database.session import SessionDep
 from app.schemas.tarefa import (
     FiltroTarefa,
     TarefaSchema,
@@ -31,8 +32,10 @@ router = APIRouter(prefix='/tarefas', tags=['tarefas'])
         'criação, além de ordenação e paginação opcional.'
     ),
 )
-def listar_tarefas(filtro: Annotated[FiltroTarefa, Query()]):
-    return tarefa_controller.listar(filtro)
+def listar_tarefas(
+    session: SessionDep, filtro: Annotated[FiltroTarefa, Query()]
+):
+    return tarefa_controller.listar(session, filtro)
 
 
 # Consulta uma tarefa. Recebe o UUID no caminho.
@@ -47,8 +50,8 @@ def listar_tarefas(filtro: Annotated[FiltroTarefa, Query()]):
         'existir.'
     ),
 )
-def listar_tarefa_por_id(id: UUID):
-    return tarefa_controller.buscar(id)
+def listar_tarefa_por_id(session: SessionDep, id: UUID):
+    return tarefa_controller.buscar(session, id)
 
 
 # Cria uma tarefa. Recebe titulo, descricao e tags no corpo.
@@ -63,8 +66,8 @@ def listar_tarefa_por_id(id: UUID):
         ' ID e as datas e define a tarefa como pendente.'
     ),
 )
-def criar_tarefa(tarefa: TarefaSchema):
-    return tarefa_controller.criar(tarefa)
+def criar_tarefa(session: SessionDep, tarefa: TarefaSchema):
+    return tarefa_controller.criar(session, tarefa)
 
 
 # Substitui uma tarefa. Recebe o UUID no caminho e titulo, descricao, tags e
@@ -80,8 +83,10 @@ def criar_tarefa(tarefa: TarefaSchema):
         '404 se a tarefa não existir.'
     ),
 )
-def atualizar_tarefa(id: UUID, tarefa: TarefaSchemaAtualizado):
-    return tarefa_controller.atualizar(id, tarefa)
+def atualizar_tarefa(
+    session: SessionDep, id: UUID, tarefa: TarefaSchemaAtualizado
+):
+    return tarefa_controller.atualizar(session, id, tarefa)
 
 
 # Exclui uma tarefa. Recebe o UUID no caminho e não devolve corpo.
@@ -95,5 +100,5 @@ def atualizar_tarefa(id: UUID, tarefa: TarefaSchemaAtualizado):
         ' sucesso ou 404 se a tarefa não existir.'
     ),
 )
-def excluir_tarefa(id: UUID):
-    tarefa_controller.excluir(id)
+def excluir_tarefa(session: SessionDep, id: UUID):
+    tarefa_controller.excluir(session, id)

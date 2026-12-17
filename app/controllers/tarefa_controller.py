@@ -4,11 +4,13 @@ from http import HTTPStatus
 from uuid import UUID
 
 from fastapi import HTTPException
+from sqlalchemy.orm import Session
 
 from app.schemas.tarefa import (
     FiltroTarefa,
     TarefaSchema,
     TarefaSchemaAtualizado,
+    TarefaSchemaPublico,
 )
 from app.services import tarefa_service
 from app.services.exceptions import PeriodoInvalido, TarefaNaoEncontrada
@@ -18,36 +20,45 @@ def _nao_encontrada(detail: str = 'A tarefa não foi encontrada.'):
     return HTTPException(status_code=HTTPStatus.NOT_FOUND, detail=detail)
 
 
-def criar(dados: TarefaSchema):
-    return tarefa_service.criar(dados)
+def _publica(tarefa) -> TarefaSchemaPublico:
+    return TarefaSchemaPublico.model_validate(tarefa)
 
 
-def buscar(id: UUID):
+def criar(session: Session, dados: TarefaSchema):
+    return _publica(tarefa_service.criar(session, dados))
+
+
+def buscar(session: Session, id: UUID):
     try:
-        return tarefa_service.buscar(id)
+        return _publica(tarefa_service.buscar(session, id))
     except TarefaNaoEncontrada:
         raise _nao_encontrada('A tarefa não foi encontrada...')
 
 
-def listar(filtro: FiltroTarefa):
+def listar(session: Session, filtro: FiltroTarefa):
     try:
-        return tarefa_service.listar(filtro)
+        resultado = tarefa_service.listar(session, filtro)
     except PeriodoInvalido:
         raise HTTPException(
             status_code=HTTPStatus.BAD_REQUEST,
             detail='A data inicial não pode ser posterior à data final.',
         )
 
+    if isinstance(resultado, list):
+        return [_publica(tarefa) for tarefa in resultado]
+    tarefas = [_publica(tarefa) for tarefa in resultado['tarefas']]
+    return {**resultado, 'tarefas': tarefas}
 
-def atualizar(id: UUID, dados: TarefaSchemaAtualizado):
+
+def atualizar(session: Session, id: UUID, dados: TarefaSchemaAtualizado):
     try:
-        return tarefa_service.atualizar(id, dados)
+        return _publica(tarefa_service.atualizar(session, id, dados))
     except TarefaNaoEncontrada:
         raise _nao_encontrada()
 
 
-def excluir(id: UUID) -> None:
+def excluir(session: Session, id: UUID) -> None:
     try:
-        tarefa_service.excluir(id)
+        tarefa_service.excluir(session, id)
     except TarefaNaoEncontrada:
         raise _nao_encontrada()
