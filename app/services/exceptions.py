@@ -1,0 +1,10 @@
+# Erros de negócio: os services os lançam sem conhecer HTTP; cabe ao
+# controller traduzir cada um para o status adequado.
+
+
+class TarefaNaoEncontrada(Exception):
+    pass
+
+
+class PeriodoInvalido(Exception):
+    pass

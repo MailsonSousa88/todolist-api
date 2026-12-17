@@ -1,6 +1,6 @@
 # T36 - Ordenar tarefas por data de criação em ordem crescente.
 def test_ordenar_por_data_criacao_crescente(client, tarefas_criadas):
-    response = client.get('/tarefas?ordenar_por=data_criacao&ordem=asc')
+    response = client.get('/tarefas/?ordenar_por=data_criacao&ordem=asc')
     tarefas = response.json()
     datas = [tarefa['data_criacao'] for tarefa in tarefas]
 
@@ -9,7 +9,7 @@ def test_ordenar_por_data_criacao_crescente(client, tarefas_criadas):
 
 # T37 - Ordenar tarefas por data de criação em ordem decrescente.
 def test_ordenar_por_data_criacao_decrescente(client, tarefas_criadas):
-    response = client.get('/tarefas?ordenar_por=data_criacao&ordem=desc')
+    response = client.get('/tarefas/?ordenar_por=data_criacao&ordem=desc')
     tarefas = response.json()
     datas = [tarefa['data_criacao'] for tarefa in tarefas]
 
@@ -18,7 +18,7 @@ def test_ordenar_por_data_criacao_decrescente(client, tarefas_criadas):
 
 # T38 - Ordenar tarefas por data de atualização em ordem crescente.
 def test_ordenar_por_data_atualizacao_crescente(client, tarefas_criadas):
-    response = client.get('/tarefas?ordenar_por=data_atualizacao&ordem=asc')
+    response = client.get('/tarefas/?ordenar_por=data_atualizacao&ordem=asc')
     tarefas = response.json()
     datas = [tarefa['data_atualizacao'] for tarefa in tarefas]
 
@@ -27,7 +27,7 @@ def test_ordenar_por_data_atualizacao_crescente(client, tarefas_criadas):
 
 # T39 - Ordenar tarefas por data de atualização em ordem decrescente.
 def test_ordenar_por_data_atualizacao_decrescente(client, tarefas_criadas):
-    response = client.get('/tarefas?ordenar_por=data_atualizacao&ordem=desc')
+    response = client.get('/tarefas/?ordenar_por=data_atualizacao&ordem=desc')
     tarefas = response.json()
     datas = [tarefa['data_atualizacao'] for tarefa in tarefas]
 
@@ -36,7 +36,7 @@ def test_ordenar_por_data_atualizacao_decrescente(client, tarefas_criadas):
 
 # T40 - Ordenar tarefas por título em ordem crescente.
 def test_ordenar_por_titulo_crescente(client, tarefas_criadas):
-    response = client.get('/tarefas?ordenar_por=titulo&ordem=asc')
+    response = client.get('/tarefas/?ordenar_por=titulo&ordem=asc')
     tarefas = response.json()
     titulos = [tarefa['titulo'] for tarefa in tarefas]
 
@@ -45,7 +45,7 @@ def test_ordenar_por_titulo_crescente(client, tarefas_criadas):
 
 # T41 - Ordenar tarefas por título em ordem decrescente.
 def test_ordenar_por_titulo_decrescente(client, tarefas_criadas):
-    response = client.get('/tarefas?ordenar_por=titulo&ordem=desc')
+    response = client.get('/tarefas/?ordenar_por=titulo&ordem=desc')
     tarefas = response.json()
     titulos = [tarefa['titulo'] for tarefa in tarefas]
 
@@ -54,7 +54,7 @@ def test_ordenar_por_titulo_decrescente(client, tarefas_criadas):
 
 # T42 - Ordenar tarefas por identificador em ordem crescente.
 def test_ordenar_por_id_crescente(client, tarefas_criadas):
-    response = client.get('/tarefas?ordenar_por=id&ordem=asc')
+    response = client.get('/tarefas/?ordenar_por=id&ordem=asc')
     tarefas = response.json()
     identificadores = [tarefa['id'] for tarefa in tarefas]
 
@@ -63,7 +63,7 @@ def test_ordenar_por_id_crescente(client, tarefas_criadas):
 
 # T43 - Ordenar tarefas por identificador em ordem decrescente.
 def test_ordenar_por_id_decrescente(client, tarefas_criadas):
-    response = client.get('/tarefas?ordenar_por=id&ordem=desc')
+    response = client.get('/tarefas/?ordenar_por=id&ordem=desc')
     tarefas = response.json()
     identificadores = [tarefa['id'] for tarefa in tarefas]
 
